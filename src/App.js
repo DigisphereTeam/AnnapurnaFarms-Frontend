@@ -1,9 +1,9 @@
-import React from "react";
 import {
   BrowserRouter as Router,
   Routes,
   Route,
   useLocation,
+  Navigate,
 } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop/ScrollToTop";
 import { ToastContainer } from "react-toastify";
@@ -49,6 +49,12 @@ import AdminUserList from "./components/admin/AdminUserList/AdminUserList";
 import AdminSignIn from "./components/admin/AdminSignIn/AdminSignIn";
 import AdminNotify from "./components/admin/AdminNotify/AdminNotify";
 import Membership from "./components/Membership/Membership";
+import AdminMembership from "./components/admin/AdminMembership/AdminMembership";
+import MembershipOverview from "./components/admin/AdminMembership/MembershipOverview";
+import MembershipPlans from "./components/admin/AdminMembership/MembershipPlans";
+import MembershipMembers from "./components/admin/AdminMembership/MembershipMembers";
+import PlanForm from "./components/admin/AdminMembership/PlanForm";
+import MemberDetails from "./components/admin/AdminMembership/MemberDetails";
 
 function Layout({ children }) {
   const location = useLocation();
@@ -126,6 +132,19 @@ function App() {
             <Route path="coupons" element={<AdminCoupons />} />
             <Route path="users-list" element={<AdminUserList />} />
             <Route path="notify" element={<AdminNotify />} />
+
+            {/* Membership Module */}
+            <Route path="membership" element={<AdminMembership />}>
+              <Route index element={<Navigate to="overview" replace />} />
+              <Route path="overview" element={<MembershipOverview />} />
+              <Route path="plans" element={<MembershipPlans />} />
+              <Route path="members" element={<MembershipMembers />} />
+
+                    {/* Redirect Sub-Pages */}
+              <Route path="plans/add" element={<PlanForm />} />
+              <Route path="plans/edit/:planId" element={<PlanForm />} />
+              <Route path="members/:memberId" element={<MemberDetails />} />
+            </Route>
           </Route>
 
           {/* notfoundpage */}

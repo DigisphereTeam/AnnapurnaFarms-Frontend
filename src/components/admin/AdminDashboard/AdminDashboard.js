@@ -134,6 +134,14 @@ const AdminDashboard = () => {
               <li>
                 <Link
                   className="sidebar-menu-link"
+                  to="/admin-dashboard/membership"
+                >
+                  Membership
+                </Link>
+              </li>
+              <li>
+                <Link
+                  className="sidebar-menu-link"
                   to="/admin-dashboard/notify"
                 >
                   Notifications

@@ -3,13 +3,10 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import './Membership.css';
 
 const Membership = () => {
-  // State for Billing Cycle Toggle ('monthly' | 'yearly')
   const [billingCycle, setBillingCycle] = useState('yearly');
-  
-  // State for Active FAQ Accordion
+
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
-  // Plan pricing data based on toggle
   const plans = [
     {
       id: 'basic',
@@ -58,7 +55,6 @@ const Membership = () => {
     },
   ];
 
-  // Comparison table rows
   const comparisonData = [
     { benefit: 'Discount on orders', basic: '5% (first order)', gold: '10%', platinum: '15%' },
     { benefit: 'Free delivery', basic: '—', gold: 'Above Rs. 299', platinum: 'All orders' },
