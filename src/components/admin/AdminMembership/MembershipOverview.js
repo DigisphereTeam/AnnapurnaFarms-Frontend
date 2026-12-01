@@ -1,45 +1,105 @@
-import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useMemo } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 const MembershipOverview = () => {
   const navigate = useNavigate();
+  const [planCycleFilter, setPlanCycleFilter] = useState("monthly"); // 'monthly' | 'yearly'
 
   // Mock data (ready to swap with API response)
   const kpiStats = [
-    { label: 'Active members', value: '248', subtext: '+18 this month' },
-    { label: 'New this month', value: '31', subtext: 'vs 24 last month' },
-    { label: 'Expiring in 7 days', value: '12', subtext: 'Reminders scheduled' },
-    { label: 'Membership revenue', value: '₹74,600', subtext: 'November 2026' },
+    { label: "Active members", value: "248" },
+    { label: "New this month", value: "31" },
+    { label: "Expiring in 7 days", value: "12" },
+    { label: "Membership revenue", value: "₹74,600" },
   ];
 
   const expiringSoon = [
-    { id: 'AF-M1043', name: 'Ravi Teja', phone: '90000 45612', plan: 'Monthly', expires: '23 Nov 2026' },
-    { id: 'AF-M1044', name: 'Sravani K', phone: '91000 78123', plan: 'Quarterly', expires: '01 Dec 2026' },
+    {
+      id: "AF-M1043",
+      name: "Ravi Teja",
+      phone: "90000 45612",
+      plan: "Monthly",
+      expires: "23 Nov 2026",
+    },
+    {
+      id: "AF-M1044",
+      name: "Sravani K",
+      phone: "91000 78123",
+      plan: "Quarterly",
+      expires: "01 Dec 2026",
+    },
   ];
 
-  const membersByPlan = [
-    { label: 'Yearly', count: 112, percentage: 65 },
-    { label: 'Quarterly', count: 74, percentage: 42 },
-    { label: 'Monthly', count: 62, percentage: 35 },
-  ];
+  // Members count by billing cycle and tier (Basic, Gold, Diamond)
+  const membersByPlanData = {
+    monthly: [
+      { label: "Basic", count: 54 },
+      { label: "Gold", count: 38 },
+      { label: "Diamond", count: 22 },
+    ],
+    yearly: [
+      { label: "Basic", count: 46 },
+      { label: "Gold", count: 58 },
+      { label: "Diamond", count: 30 },
+    ],
+  };
+
+  // Compute progress percentage dynamically for the selected billing cycle
+  const currentPlanBreakdown = useMemo(() => {
+    const items = membersByPlanData[planCycleFilter] || [];
+    const total = items.reduce((sum, item) => sum + item.count, 0);
+
+    return items.map((item) => ({
+      ...item,
+      percentage: total > 0 ? Math.round((item.count / total) * 100) : 0,
+    }));
+  }, [planCycleFilter]);
 
   const recentSignups = [
-    { id: 'AF-M1049', name: 'Suresh Babu', plan: 'Yearly', started: '20 Nov 2026', paid: '₹1,499', status: 'Active' },
-    { id: 'AF-M1048', name: 'Divya Sri', plan: 'Monthly', started: '18 Nov 2026', paid: '₹199', status: 'Active' },
-    { id: 'AF-M1047', name: 'Kiran Kumar', plan: 'Quarterly', started: '15 Aug 2026', paid: '₹499', status: 'Paused' },
-    { id: 'AF-M1046', name: 'Anitha Rao', plan: 'Monthly', started: '01 Sep 2026', paid: '₹199', status: 'Expired' },
+    {
+      id: "AF-M1049",
+      name: "Suresh Babu",
+      plan: "Yearly",
+      started: "20 Nov 2026",
+      paid: "₹1,499",
+      status: "Active",
+    },
+    {
+      id: "AF-M1048",
+      name: "Divya Sri",
+      plan: "Monthly",
+      started: "18 Nov 2026",
+      paid: "₹199",
+      status: "Active",
+    },
+    {
+      id: "AF-M1047",
+      name: "Kiran Kumar",
+      plan: "Quarterly",
+      started: "15 Aug 2026",
+      paid: "₹499",
+      status: "Paused",
+    },
+    {
+      id: "AF-M1046",
+      name: "Anitha Rao",
+      plan: "Monthly",
+      started: "01 Sep 2026",
+      paid: "₹199",
+      status: "Expired",
+    },
   ];
 
   const getStatusClass = (status) => {
     switch (status.toLowerCase()) {
-      case 'active':
-        return 'status-active';
-      case 'paused':
-        return 'status-paused';
-      case 'expired':
-        return 'status-expired';
+      case "active":
+        return "status-active";
+      case "paused":
+        return "status-paused";
+      case "expired":
+        return "status-expired";
       default:
-        return 'status-expiring';
+        return "status-expiring";
     }
   };
 
@@ -52,7 +112,6 @@ const MembershipOverview = () => {
             <div className="admin-card h-100">
               <div className="kpi-label mb-2">{stat.label}</div>
               <div className="kpi-value mb-1">{stat.value}</div>
-              <div className="kpi-subtext">{stat.subtext}</div>
             </div>
           </div>
         ))}
@@ -87,7 +146,11 @@ const MembershipOverview = () => {
                     <tr
                       key={item.id}
                       className="clickable-row"
-                      onClick={() => navigate(`/admin-dashboard/membership/members/${item.id}`)}
+                      onClick={() =>
+                        navigate(
+                          `/admin-dashboard/membership/members/${item.id}`,
+                        )
+                      }
                     >
                       <td>
                         <div className="fw-semibold text-dark">{item.name}</div>
@@ -106,22 +169,31 @@ const MembershipOverview = () => {
         {/* Members by Plan */}
         <div className="col-12 col-lg-6">
           <div className="admin-card h-100">
-            <div className="d-flex justify-content-between align-items-center mb-3">
+            <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
               <h5 className="card-section-title mb-0">Members by plan</h5>
-              <Link
-                to="/admin-dashboard/membership/plans"
-                className="admin-text-link"
+
+              <select
+                aria-label="Filter members by billing cycle"
+                className="form-select form-select-sm"
+                style={{ width: "auto", minWidth: "110px" }}
+                value={planCycleFilter}
+                onChange={(e) => setPlanCycleFilter(e.target.value)}
               >
-                Manage plans
-              </Link>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
             </div>
 
             <div className="d-flex flex-column gap-3 mt-2">
-              {membersByPlan.map((item, idx) => (
-                <div key={idx}>
+              {currentPlanBreakdown.map((item) => (
+                <div key={item.label}>
                   <div className="d-flex justify-content-between align-items-center mb-1">
-                    <span className="fw-semibold small text-dark">{item.label}</span>
-                    <span className="small text-muted">{item.count} members</span>
+                    <span className="fw-semibold small text-dark">
+                      {item.label}
+                    </span>
+                    <span className="small text-muted">
+                      {item.count} members
+                    </span>
                   </div>
                   <div className="plan-progress-track">
                     <div
@@ -164,14 +236,18 @@ const MembershipOverview = () => {
                 <tr
                   key={row.id}
                   className="clickable-row"
-                  onClick={() => navigate(`/admin-dashboard/membership/members/${row.id}`)}
+                  onClick={() =>
+                    navigate(`/admin-dashboard/membership/members/${row.id}`)
+                  }
                 >
                   <td className="fw-semibold text-dark">{row.name}</td>
                   <td>{row.plan}</td>
                   <td>{row.started}</td>
                   <td className="fw-medium">{row.paid}</td>
                   <td>
-                    <span className={`status-pill ${getStatusClass(row.status)}`}>
+                    <span
+                      className={`status-pill ${getStatusClass(row.status)}`}
+                    >
                       {row.status}
                     </span>
                   </td>

@@ -20,6 +20,28 @@
   font-size: 0.85rem;
   color: #6b7280;
 }
+select.editor-input {
+  padding-right: 2rem;
+}
+.benefit-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.benefit-text-input {
+  flex: 1 1 220px;
+}
+
+.benefit-type-select {
+  width: 200px;
+  padding-right: 2rem;
+}
+
+.benefit-number-input {
+  width: 110px;
+}
 
 /* Primary & Outline Buttons */
 .btn-admin-solid {
