@@ -23,13 +23,13 @@ const Membership = () => {
       ],
     },
     {
-      id: 'platinum',
-      name: 'Annapurna Platinum',
+      id: 'gold',
+      name: 'Annapurna Gold',
       subtitle: 'For regular home kitchens',
       price: billingCycle === 'yearly' ? 'Rs. 499/-' : 'Rs. 59/-',
       period: billingCycle === 'yearly' ? '/year' : '/month',
       popular: true,
-      buttonText: 'Become a Platinum Member',
+      buttonText: 'Become a Gold Member',
       features: [
         '10% off on all powders & masalas',
         'Free delivery on orders above Rs. 299',
@@ -38,13 +38,13 @@ const Membership = () => {
       ],
     },
     {
-      id: 'gold',
-      name: 'Annapurna Gold',
+      id: 'diamond',
+      name: 'Annapurna Diamond',
       subtitle: 'For families & bulk buyers',
       price: billingCycle === 'yearly' ? 'Rs. 999/-' : 'Rs. 119/-',
       period: billingCycle === 'yearly' ? '/year' : '/month',
       popular: false,
-      buttonText: 'Go Gold',
+      buttonText: 'Go Diamond',
       features: [
         '15% off on every order',
         'Free delivery on all orders',
@@ -56,19 +56,19 @@ const Membership = () => {
   ];
 
   const comparisonData = [
-    { benefit: 'Discount on orders', basic: '5% (first order)', gold: '10%', platinum: '15%' },
-    { benefit: 'Free delivery', basic: '—', gold: 'Above Rs. 299', platinum: 'All orders' },
-    { benefit: 'Monthly sample pack (100 gm)', basic: '—', gold: '✓', platinum: '✓' },
-    { benefit: 'Curated monthly spice box', basic: '—', gold: '—', platinum: '✓' },
-    { benefit: 'Early access to Special Sale', basic: '✓', gold: '✓', platinum: '✓' },
-    { benefit: 'First access to new launches', basic: '—', gold: '—', platinum: '✓' },
-    { benefit: 'Priority customer support', basic: '—', gold: '✓', platinum: '✓' },
-    { benefit: 'Birthday & festival offers', basic: '—', gold: '—', platinum: '✓' },
+    { benefit: 'Discount on orders', basic: '5% (first order)', gold: '10%', diamond: '15%' },
+    { benefit: 'Free delivery', basic: '—', gold: 'Above Rs. 299', diamond: 'All orders' },
+    { benefit: 'Monthly sample pack (100 gm)', basic: '—', gold: '✓', diamond: '✓' },
+    { benefit: 'Curated monthly spice box', basic: '—', gold: '—', diamond: '✓' },
+    { benefit: 'Early access to Special Sale', basic: '✓', gold: '✓', diamond: '✓' },
+    { benefit: 'First access to new launches', basic: '—', gold: '—', diamond: '✓' },
+    { benefit: 'Priority customer support', basic: '—', gold: '✓', diamond: '✓' },
+    { benefit: 'Birthday & festival offers', basic: '—', gold: '—', diamond: '✓' },
     {
       benefit: billingCycle === 'yearly' ? 'Price (yearly)' : 'Price (monthly)',
       basic: 'Free',
       gold: billingCycle === 'yearly' ? 'Rs. 499/-' : 'Rs. 59/-',
-      platinum: billingCycle === 'yearly' ? 'Rs. 999/-' : 'Rs. 119/-',
+      diamond: billingCycle === 'yearly' ? 'Rs. 999/-' : 'Rs. 119/-',
       isPriceRow: true,
     },
   ];
@@ -93,7 +93,7 @@ const Membership = () => {
     {
       question: 'Do discounts work on Special Sale products?',
       answer:
-        'Yes! Member discounts stack with our Special Sale offers, and Gold/Platinum members also get early access before the sale goes live to the public.',
+        'Yes! Member discounts stack with our Special Sale offers, and Gold/diamond members also get early access before the sale goes live to the public.',
     },
     {
       question: 'Where do you deliver the monthly spice box?',
@@ -188,7 +188,7 @@ const Membership = () => {
                 <div className="step-circle mx-auto mb-3">1</div>
                 <h5 className="step-title">Choose a plan</h5>
                 <p className="step-desc mb-0">
-                  Pick Basic, Gold or Platinum, monthly or yearly
+                  Pick Basic, Gold or diamond, monthly or yearly
                 </p>
               </div>
             </div>
@@ -266,7 +266,7 @@ const Membership = () => {
                     <h4 className="plan-name mb-1">{plan.name}</h4>
                     <p className="plan-subtitle mb-3">{plan.subtitle}</p>
                     <div className="plan-price-box">
-                      <span className="plan-price">{plan.price}</span>
+                      <span className="mplan-price">{plan.price}</span>
                       {plan.period && (
                         <span className="plan-period"> {plan.period}</span>
                       )}
@@ -319,7 +319,7 @@ const Membership = () => {
                   <th className="text-start benefits-col">Benefits</th>
                   <th className="text-center plan-col">Basic</th>
                   <th className="text-center plan-col gold-col-header">Gold</th>
-                  <th className="text-center plan-col">Platinum</th>
+                  <th className="text-center plan-col">diamond</th>
                 </tr>
               </thead>
               <tbody>
@@ -345,11 +345,11 @@ const Membership = () => {
                       )}
                     </td>
                     <td className="text-center">
-                      {row.platinum === '✓' ? (
+                      {row.diamond === '✓' ? (
                         <span className="table-check">✓</span>
                       ) : (
                         <span className={row.isPriceRow ? 'text-brand-green fw-bold' : ''}>
-                          {row.platinum}
+                          {row.diamond}
                         </span>
                       )}
                     </td>

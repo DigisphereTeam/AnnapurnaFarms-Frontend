@@ -463,6 +463,14 @@ const Header = () => {
                   >
                     My Orders
                   </NavDropdown.Item>
+                  <NavDropdown.Item
+                    as={Link}
+                    to="/user-membership"
+                    onClick={() => setIsMobile(false)}
+                    className="custom-dropdown-item"
+                  >
+                    My Membership
+                  </NavDropdown.Item>
                   <NavDropdown.Divider />
                   <NavDropdown.Item
                     onClick={handleLogout}

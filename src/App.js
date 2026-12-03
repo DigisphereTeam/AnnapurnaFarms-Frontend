@@ -55,6 +55,11 @@ import MembershipPlans from "./components/admin/AdminMembership/MembershipPlans"
 import MembershipMembers from "./components/admin/AdminMembership/MembershipMembers";
 import PlanForm from "./components/admin/AdminMembership/PlanForm";
 import MemberDetails from "./components/admin/AdminMembership/MemberDetails";
+import UserMembership from "./components/UserMembership/UserMembership";
+import ChangePlan from "./components/UserMembership/ChangePlan";
+import PlanCheckout from "./components/UserMembership/PlanCheckout";
+import SchedulePlanSwitch from "./components/UserMembership/SchedulePlanSwitch";
+import MembershipSuccess from "./components/UserMembership/MembershipSuccess";
 
 function Layout({ children }) {
   const location = useLocation();
@@ -111,6 +116,14 @@ function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/user-profile" element={<UserProfile />} />
           <Route path="/user-orders" element={<UserOrders />} />
+
+          {/* user-membership */}
+          <Route path="/user-membership" element={<UserMembership />} />
+          <Route path="/user-membership/change-plan" element={<ChangePlan />} />
+          <Route path="/user-membership/checkout" element={<PlanCheckout />} />
+          <Route path="/user-membership/schedule-switch" element={<SchedulePlanSwitch />} />
+          <Route path="/user-membership/success" element={<MembershipSuccess />} />
+
           <Route path="/checkout" element={<CheckoutProcess />} />
           <Route path="/track-orders" element={<TrackOrder />} />
           <Route path="/terms-and-conditions" element={<TermsConditions />} />

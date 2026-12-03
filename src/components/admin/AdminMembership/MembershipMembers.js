@@ -17,7 +17,7 @@ const MembershipMembers = () => {
     { id: 'AF-M1044', name: 'Sravani K', phone: '91000 78123', plan: 'Quarterly', start: '02 Sep 2026', expiry: '01 Dec 2026', saved: '₹560', status: 'Expiring soon' },
     { id: 'AF-M1045', name: 'Mahesh Reddy', phone: '98660 33421', plan: 'Yearly', start: '05 Mar 2026', expiry: '04 Mar 2027', saved: '₹1,320', status: 'Active' },
     { id: 'AF-M1046', name: 'Anitha Rao', phone: '99490 22118', plan: 'Monthly', start: '01 Sep 2026', expiry: '30 Sep 2026', saved: '₹150', status: 'Expired' },
-    { id: 'AF-M1047', name: 'Kiran Kumar', phone: '97010 56789', plan: 'Quarterly', start: '15 Aug 2026', expiry: '14 Nov 2026', saved: '₹430', status: 'Paused' },
+    { id: 'AF-M1047', name: 'Kiran Kumar', phone: '97010 56789', plan: 'Quarterly', start: '15 Aug 2026', expiry: '14 Nov 2026', saved: '₹430', status: 'Cancelled' },
     { id: 'AF-M1048', name: 'Divya Sri', phone: '93910 11220', plan: 'Monthly', start: '18 Nov 2026', expiry: '17 Dec 2026', saved: '₹40', status: 'Active' },
     { id: 'AF-M1049', name: 'Suresh Babu', phone: '98850 90876', plan: 'Yearly', start: '20 Nov 2026', expiry: '19 Nov 2027', saved: '₹0', status: 'Active' },
     { id: 'AF-M1050', name: 'Harika V', phone: '98491 55210', plan: 'Monthly', start: '04 Nov 2026', expiry: '03 Dec 2026', saved: '₹120', status: 'Active' },
@@ -38,7 +38,7 @@ const MembershipMembers = () => {
       { label: 'Active', count: members.filter((m) => m.status === 'Active').length },
       { label: 'Expiring soon', count: members.filter((m) => m.status === 'Expiring soon').length },
       { label: 'Expired', count: members.filter((m) => m.status === 'Expired').length },
-      { label: 'Paused', count: members.filter((m) => m.status === 'Paused').length },
+      { label: 'Cancelled', count: members.filter((m) => m.status === 'Cancelled').length },
     ];
   }, [members]);
 
@@ -76,8 +76,8 @@ const MembershipMembers = () => {
         return 'status-active';
       case 'expiring soon':
         return 'status-expiring';
-      case 'paused':
-        return 'status-paused';
+      case 'cancelled':
+        return 'status-cancelled';
       case 'expired':
         return 'status-expired';
       default:

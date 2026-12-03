@@ -1,0 +1,296 @@
+.schedule-page {
+  background-color: #f8f9fa;
+  min-height: 100vh;
+  padding: 28px 12px 52px;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+    sans-serif;
+  color: #111827;
+}
+
+.schedule-container {
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.schedule-back-link {
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.schedule-back-link:hover {
+  color: #166534;
+  text-decoration: underline;
+}
+
+.schedule-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 28px;
+}
+
+.schedule-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 8px 0;
+}
+
+.schedule-subtitle {
+  font-size: 13.5px;
+  color: #4b5563;
+  line-height: 1.5;
+  margin: 0 0 20px 0;
+}
+
+/* Timeline */
+.timeline-row {
+  margin-bottom: 18px;
+}
+
+.timeline-box {
+  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e5e7eb;
+}
+
+.timeline-box-active {
+  background-color: #f0fdf4;
+  border-color: #86efac;
+}
+
+.timeline-box-next {
+  background-color: #f9fafb;
+}
+
+.timeline-date {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6b7280;
+  margin-bottom: 3px;
+}
+
+.timeline-box-active .timeline-date {
+  color: #15803d;
+}
+
+.timeline-plan {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.timeline-arrow {
+  font-size: 16px;
+  color: #6b7280;
+}
+
+/* Impact Box */
+.impact-box {
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  border: 1px solid #e5e7eb;
+}
+
+.impact-box-warning {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.impact-box-neutral {
+  background-color: #f9fafb;
+  border-color: #e5e7eb;
+}
+
+.impact-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.impact-box-warning .impact-heading {
+  color: #991b1b;
+}
+
+.impact-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: #374151;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Reasons */
+.reason-section {
+  margin-bottom: 20px;
+}
+
+.reason-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 10px;
+}
+
+.reason-label span {
+  font-weight: 400;
+  color: #6b7280;
+}
+
+.reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reason-chip {
+  background-color: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.reason-chip:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.reason-chip.is-selected {
+  background-color: #15803d;
+  color: #ffffff;
+  border-color: #15803d;
+}
+
+/* Monthly Nudge */
+.nudge-box {
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 22px;
+}
+
+.nudge-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.nudge-sub {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.nudge-btn {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nudge-btn:hover {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+/* Action Buttons */
+.schedule-actions-row {
+  margin-top: 4px;
+}
+
+.schedule-keep-btn {
+  background-color: #15803d;
+  color: #ffffff;
+  border: 1px solid #15803d;
+  border-radius: 8px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.schedule-keep-btn:hover {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.schedule-confirm-btn {
+  background-color: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.schedule-confirm-btn:hover:not(:disabled) {
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+.schedule-confirm-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==========================================
+   Tablet Breakpoint (max-width: 991px)
+   ========================================== */
+@media (max-width: 991px) {
+  .schedule-page {
+    padding: 24px 12px 44px;
+  }
+
+  .schedule-card {
+    padding: 22px;
+  }
+}
+
+/* ==========================================
+   Mobile Breakpoint (max-width: 576px)
+   ========================================== */
+@media (max-width: 576px) {
+  .schedule-page {
+    padding: 18px 8px 36px;
+  }
+
+  .schedule-card {
+    padding: 18px 16px;
+    border-radius: 12px;
+  }
+
+  .schedule-title {
+    font-size: 19px;
+  }
+
+  .timeline-arrow {
+    transform: rotate(90deg);
+    display: inline-block;
+  }
+
+  .nudge-btn {
+    width: 100%;
+  }
+}

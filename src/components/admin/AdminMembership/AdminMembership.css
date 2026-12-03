@@ -157,12 +157,12 @@ select.editor-input {
   background-color: #d97706;
 }
 
-.status-paused {
+.status-cancelled {
   background-color: #dbeafe;
-  color: #1d4ed8;
+  color: #ff000f;
 }
-.status-paused::before {
-  background-color: #2563eb;
+.status-cancelled::before {
+  background-color: #ff001e;
 }
 
 .status-expired {

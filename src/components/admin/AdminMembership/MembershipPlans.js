@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const MembershipPlans = () => {
@@ -51,8 +51,8 @@ const MembershipPlans = () => {
       ],
     },
     {
-      id: "platinum",
-      name: "Annapurna Platinum",
+      id: "diamond",
+      name: "Annapurna Diamond",
       subtitle: "For regular home kitchens",
       isFree: false,
       monthlyPrice: "Rs. 99/-",

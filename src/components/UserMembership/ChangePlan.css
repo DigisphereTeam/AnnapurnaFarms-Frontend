@@ -1,0 +1,365 @@
+.change-plan-page {
+  background-color: #f8f9fa;
+  min-height: 100vh;
+  padding: 28px 12px 52px;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+    sans-serif;
+  color: #111827;
+}
+
+.change-plan-container {
+  max-width: 1020px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* Back Link */
+.back-link {
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.back-link:hover {
+  color: #166534;
+  text-decoration: underline;
+}
+
+/* Title & Subtitle */
+.change-plan-title {
+  font-size: 28px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 6px 0;
+  letter-spacing: -0.02em;
+}
+
+.change-plan-subtitle {
+  font-size: 13.5px;
+  color: #6b7280;
+  margin: 0;
+}
+
+.change-plan-subtitle strong {
+  color: #111827;
+  font-weight: 600;
+}
+
+/* Billing Toggle Pill */
+.billing-toggle-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-top: 18px;
+}
+
+.billing-toggle-pill {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.billing-toggle-btn {
+  border: none;
+  background: transparent;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+  white-space: nowrap;
+}
+
+.billing-toggle-btn.is-active {
+  background-color: #15803d;
+  color: #ffffff;
+}
+
+/* Plan Cards */
+.plans-grid-row {
+  margin-top: 4px;
+}
+
+.plan-card {
+  position: relative;
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 24px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.plan-card.is-current-plan {
+  border: 1.5px solid #16a34a;
+}
+
+.current-plan-top-pill {
+  position: absolute;
+  top: -12px;
+  left: 20px;
+  background-color: #15803d;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 11px;
+  border-radius: 999px;
+  line-height: 1.3;
+}
+
+.plan-top-label-row {
+  min-height: 18px;
+  margin-bottom: 6px;
+}
+
+.tier-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.tier-label-muted {
+  color: #6b7280;
+}
+
+.tier-label-green {
+  color: #15803d;
+}
+
+.plan-card-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 10px 0;
+}
+
+.plan-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.plan-price-main {
+  font-size: 28px;
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.plan-price-suffix {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.plan-card-desc {
+  font-size: 12.5px;
+  color: #6b7280;
+  margin: 0 0 18px 0;
+}
+
+/* Feature List */
+.plan-features-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 22px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.plan-feature-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.plan-feature-item.is-included {
+  color: #1f2937;
+}
+
+.plan-feature-item.is-included .feature-icon {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.plan-feature-item.is-excluded {
+  color: #9ca3af;
+}
+
+.plan-feature-item.is-excluded .feature-icon {
+  color: #9ca3af;
+}
+
+/* Footer Info Box + CTA Button */
+.plan-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.plan-info-box {
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.info-box-gray {
+  background-color: #f3f4f6;
+  color: #4b5563;
+}
+
+.info-box-green {
+  background-color: #f0fdf4;
+  color: #15803d;
+}
+
+.plan-cta-btn {
+  width: 100%;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.btn-switch-plan {
+  background-color: #ffffff;
+  color: #111827;
+  border: 1px solid #d1d5db;
+}
+
+.btn-switch-plan:hover {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+  color: #111827;
+}
+
+.btn-current-plan {
+  background-color: #f3f4f6;
+  color: #9ca3af;
+  border: 1px solid #e5e7eb;
+  cursor: default;
+  opacity: 1;
+}
+
+.btn-upgrade-plan {
+  background-color: #15803d;
+  color: #ffffff;
+  border: 1px solid #15803d;
+}
+
+.btn-upgrade-plan:hover {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+/* Bottom Explainer Card */
+.explainer-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 22px 26px;
+}
+
+.explainer-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+.explainer-col-heading {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 4px;
+}
+
+.explainer-col-text {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.45;
+}
+
+/* ==========================================
+   Tablet Breakpoint (max-width: 991px)
+   ========================================== */
+@media (max-width: 991px) {
+  .change-plan-page {
+    padding: 24px 12px 44px;
+  }
+
+  .change-plan-title {
+    font-size: 25px;
+  }
+
+  .plan-card {
+    padding: 22px 18px 20px;
+  }
+
+  .plan-price-main {
+    font-size: 25px;
+  }
+
+  .explainer-card {
+    padding: 20px;
+  }
+}
+
+/* ==========================================
+   Mobile Breakpoint (max-width: 576px)
+   ========================================== */
+@media (max-width: 576px) {
+  .change-plan-page {
+    padding: 18px 8px 36px;
+  }
+
+  .change-plan-container {
+    gap: 16px;
+  }
+
+  .change-plan-title {
+    font-size: 22px;
+  }
+
+  .billing-toggle-btn {
+    font-size: 12px;
+    padding: 6px 12px;
+  }
+
+  .plan-card {
+    padding: 20px 16px 18px;
+    border-radius: 12px;
+  }
+
+  .plan-card-name {
+    font-size: 17px;
+  }
+
+  .plan-price-main {
+    font-size: 24px;
+  }
+
+  .explainer-card {
+    padding: 18px 16px;
+    border-radius: 12px;
+  }
+}

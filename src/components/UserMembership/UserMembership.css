@@ -1,0 +1,444 @@
+.membership-page {
+  background-color: #f8f9fa;
+  min-height: 100vh;
+  padding: 32px 12px 48px;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto,
+    sans-serif;
+  color: #111827;
+}
+
+.membership-container {
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.membership-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+.cancel-status-banner {
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  border-radius: 10px;
+  padding: 12px 16px;
+  font-size: 13px;
+}
+
+/* 1. Hero Green Card */
+.plan-hero-card {
+  background-color: #15803d;
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 26px 28px;
+}
+
+.current-plan-badge {
+  display: inline-block;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #e2f5e9;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 5px 12px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.plan-name {
+  font-size: 26px;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  line-height: 1.2;
+}
+
+.plan-price {
+  font-size: 14px;
+  color: #d1fae5;
+}
+
+.btn-change-plan {
+  background-color: #ffffff;
+  color: #111827;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.btn-change-plan:hover {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+.btn-change-plan:active {
+  transform: scale(0.98);
+}
+
+/* Meta Row (Member since / Renews on) */
+.plan-meta-row {
+  margin-top: 12px;
+}
+
+.plan-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.meta-label {
+  font-size: 12px;
+  color: #bbf7d0;
+}
+
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Progress Bar */
+.progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #d1fae5;
+  margin-bottom: 8px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  background-color: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #ffffff;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+/* 2. Standard White Cards */
+.membership-card {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 24px 26px;
+}
+
+.card-heading {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.savings-text,
+.billing-count-text {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.savings-amount {
+  color: #15803d;
+  font-weight: 700;
+}
+
+/* Benefits Boxes */
+.benefit-box {
+  background-color: #f0fdf4;
+  border-radius: 10px;
+  padding: 18px 20px;
+}
+
+.benefit-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #15803d;
+  margin-bottom: 4px;
+}
+
+.benefit-subtitle {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+/* 3. Upgrade Promo Banner */
+.upgrade-banner-card {
+  background-color: #ffffff;
+  border: 1px dashed #86efac;
+  border-radius: 14px;
+  padding: 20px 26px;
+}
+
+.upgrade-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 4px 0;
+}
+
+.upgrade-subtext {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.btn-compare-plans {
+  background-color: #f0fdf4;
+  color: #15803d;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease;
+}
+
+.btn-compare-plans:hover {
+  background-color: #dcfce7;
+  color: #15803d;
+}
+
+/* 4. Billing History Table */
+.billing-table-wrapper {
+  border: 1px solid #f3f4f6;
+  border-radius: 10px;
+}
+
+.billing-table {
+  min-width: 500px;
+}
+
+.billing-table thead th {
+  background-color: #f9fafb;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.billing-table tbody td {
+  font-size: 13.5px;
+  color: #1f2937;
+  padding: 14px 16px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.billing-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.billing-table tbody tr:hover td {
+  background-color: #f9fafb;
+}
+
+.status-badge-paid {
+  display: inline-block;
+  background-color: #dcfce7;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
+/* Pagination */
+.pagination-bar {
+  margin-top: 14px;
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.btn-page {
+  background-color: #ffffff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 5px 14px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-page:hover:not(:disabled) {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.btn-page:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 5. Footer */
+.membership-footer {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.btn-cancel-membership {
+  color: #dc2626;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.btn-cancel-membership:hover {
+  color: #b91c1c;
+  text-decoration: underline;
+}
+
+/* Simple Cancel Dialog */
+.cancel-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1050;
+}
+
+.cancel-dialog-box {
+  background-color: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 24px;
+  max-width: 420px;
+  width: 100%;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+}
+
+.cancel-dialog-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 8px 0;
+}
+
+.cancel-dialog-text {
+  font-size: 13.5px;
+  color: #4b5563;
+  line-height: 1.5;
+  margin: 0 0 20px 0;
+}
+
+.btn-keep-membership {
+  background-color: #15803d;
+  color: #ffffff;
+  border: 1px solid #15803d;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn-keep-membership:hover {
+  background-color: #166534;
+  border-color: #166534;
+  color: #ffffff;
+}
+
+.btn-confirm-cancel {
+  background-color: #ffffff;
+  color: #dc2626;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.btn-confirm-cancel:hover {
+  background-color: #fef2f2;
+  color: #b91c1c;
+}
+
+/* ==========================================
+   Tablet Breakpoint (max-width: 991px)
+   ========================================== */
+@media (max-width: 991px) {
+  .membership-page {
+    padding: 24px 12px 40px;
+  }
+
+  .plan-hero-card,
+  .membership-card {
+    padding: 22px;
+  }
+
+  .plan-name {
+    font-size: 24px;
+  }
+
+  .benefit-box {
+    padding: 16px;
+  }
+}
+
+/* ==========================================
+   Mobile Breakpoint (max-width: 576px)
+   ========================================== */
+@media (max-width: 576px) {
+  .membership-page {
+    padding: 18px 8px 32px;
+  }
+
+  .membership-container {
+    gap: 14px;
+  }
+
+  .membership-title {
+    font-size: 19px;
+  }
+
+  .plan-hero-card,
+  .membership-card,
+  .upgrade-banner-card {
+    padding: 18px 16px;
+    border-radius: 12px;
+  }
+
+  .plan-name {
+    font-size: 21px;
+  }
+
+  .btn-change-plan,
+  .btn-compare-plans {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .benefit-title {
+    font-size: 15px;
+  }
+
+  .billing-table thead th,
+  .billing-table tbody td {
+    padding: 11px 12px;
+    font-size: 12.5px;
+  }
+
+  .cancel-dialog-box {
+    padding: 20px 16px;
+    border-radius: 12px;
+  }
+}

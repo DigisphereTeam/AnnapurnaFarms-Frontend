@@ -291,7 +291,7 @@
   color: var(--text-muted);
 }
 
-.plan-price {
+.mplan-price {
   font-size: 1.85rem;
   font-weight: 800;
   color: var(--brand-green);
