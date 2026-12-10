@@ -1,82 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
+import { ADMIN_MEMBERSHIP_API } from "../../../api/api";
 
-const BENEFIT_OPTIONS = [
-  { value: "none", label: "Select a benefit", needsNumber: false },
-  { value: "discount_percent", label: "Discount (%)", needsNumber: true },
-  { value: "min_order_amount", label: "Min order amount (Rs.)", needsNumber: true },
-  { value: "sample_grams", label: "Sample pack (gm)", needsNumber: true },
-  { value: "free_delivery", label: "Free delivery", needsNumber: false },
-  { value: "priority_support", label: "Priority support", needsNumber: false },
-];
 
-const DEFAULT_BENEFIT = { text: "", type: "none", numberValue: "" };
-
-const INITIAL_PLANS = {
-  basic: {
-    name: "Annapurna Basic",
-    shortDescription: "For first-time buyers",
-    isFree: true,
-    monthlyPrice: "0",
-    yearlyPrice: "0",
-    monthlyBenefits: [
-      { text: "5% off on your first order", type: "discount_percent", numberValue: 5 },
-      { text: "Early access to Special Sale", type: "none", numberValue: null },
-      { text: "Order tracking & purchase history", type: "none", numberValue: null },
-    ],
-    yearlyBenefits: [
-      { text: "5% off on your first order", type: "discount_percent", numberValue: 5 },
-      { text: "Early access to Special Sale", type: "none", numberValue: null },
-      { text: "Order tracking & purchase history", type: "none", numberValue: null },
-    ],
-    buttonText: "Join Free",
-    badgeText: "",
-  },
-  gold: {
-    name: "Annapurna Gold",
-    shortDescription: "For regular home kitchens",
-    isFree: false,
-    monthlyPrice: "49",
-    yearlyPrice: "499",
-    monthlyBenefits: [
-      { text: "10% off on all powders & masalas", type: "discount_percent", numberValue: 10 },
-      { text: "Free delivery on orders above Rs. 299", type: "min_order_amount", numberValue: 299 },
-      { text: "1 free 100 gm sample pack every month", type: "sample_grams", numberValue: 100 },
-      { text: "Priority customer support", type: "priority_support", numberValue: null },
-    ],
-    yearlyBenefits: [
-      { text: "10% off on all powders & masalas", type: "discount_percent", numberValue: 10 },
-      { text: "Free delivery on orders above Rs. 299", type: "min_order_amount", numberValue: 299 },
-      { text: "1 free 100 gm sample pack every month", type: "sample_grams", numberValue: 100 },
-      { text: "Priority customer support", type: "priority_support", numberValue: null },
-    ],
-    buttonText: "Become a Gold Member",
-    badgeText: "Most Popular",
-  },
-  platinum: {
-    name: "Annapurna Platinum",
-    shortDescription: "For families & bulk buyers",
-    isFree: false,
-    monthlyPrice: "99",
-    yearlyPrice: "999",
-    monthlyBenefits: [
-      { text: "15% off on every order", type: "discount_percent", numberValue: 15 },
-      { text: "Free delivery on all orders", type: "free_delivery", numberValue: null },
-      { text: "Monthly curated spice box", type: "none", numberValue: null },
-      { text: "First access to new launches", type: "none", numberValue: null },
-      { text: "Birthday & festival special offers", type: "none", numberValue: null },
-    ],
-    yearlyBenefits: [
-      { text: "15% off on every order", type: "discount_percent", numberValue: 15 },
-      { text: "Free delivery on all orders", type: "free_delivery", numberValue: null },
-      { text: "Monthly curated spice box", type: "none", numberValue: null },
-      { text: "First access to new launches", type: "none", numberValue: null },
-      { text: "Birthday & festival special offers", type: "none", numberValue: null },
-    ],
-    buttonText: "Go Platinum",
-    badgeText: "",
-  },
+const DEFAULT_BENEFIT = {
+  text: "",
+  benefitTypeId: "",
+  numberValue: "",
 };
 
 const EMPTY_PLAN = {
@@ -89,6 +20,45 @@ const EMPTY_PLAN = {
   yearlyBenefits: [{ ...DEFAULT_BENEFIT }],
   buttonText: "",
   badgeText: "",
+  status: "ACTIVE",
+};
+
+const NUMBER_REQUIRED_CODES = new Set([
+  "PERCENTAGE_DISCOUNT",
+  "FIXED_DISCOUNT",
+  "FIRST_ORDER_DISCOUNT",
+  "FREE_PRODUCT",
+  "CASHBACK",
+]);
+
+const getHeaders = () => {
+  const token =
+    localStorage.getItem("accessToken") ||
+    localStorage.getItem("token") ||
+    "";
+
+  return {
+    "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+};
+
+const mapApiBenefitsToForm = (apiBenefits = []) => {
+  if (!Array.isArray(apiBenefits) || apiBenefits.length === 0) {
+    return [{ ...DEFAULT_BENEFIT }];
+  }
+
+  return apiBenefits.map((b) => {
+    const numericMatch = String(b.benefit_value ?? "").match(/[\d.]+/);
+    return {
+      text: b.benefit_description || "",
+      benefitTypeId:
+        b.benefit_type_id !== null && b.benefit_type_id !== undefined
+          ? String(b.benefit_type_id)
+          : "",
+      numberValue: numericMatch ? Number(numericMatch[0]) : "",
+    };
+  });
 };
 
 const PlanForm = () => {
@@ -100,35 +70,159 @@ const PlanForm = () => {
   const editCycle = searchParams.get("cycle") === "yearly" ? "yearly" : "monthly";
 
   const [formData, setFormData] = useState(EMPTY_PLAN);
-  const [benefitTab, setBenefitTab] = useState("monthly"); // Used only in Add mode
+  const [benefitTab, setBenefitTab] = useState("monthly");
   const [saving, setSaving] = useState(false);
+  const [planLoading, setPlanLoading] = useState(isEditMode);
 
-  // In Edit mode, lock to the cycle passed in URL (?cycle=monthly or ?cycle=yearly)
+  const [benefitTypes, setBenefitTypes] = useState([]);
+  const [benefitTypesLoading, setBenefitTypesLoading] = useState(true);
+  const [benefitTypesError, setBenefitTypesError] = useState(null);
+
   const activeCycle = isEditMode ? editCycle : benefitTab;
   const activeBenefitsKey =
     activeCycle === "monthly" ? "monthlyBenefits" : "yearlyBenefits";
+  const cycleLabel = activeCycle === "monthly" ? "Monthly" : "Yearly";
 
+  // 1. GET benefit types for dropdown
   useEffect(() => {
-    if (isEditMode) {
-      const existing = INITIAL_PLANS[planId];
-      if (existing) {
-        setFormData({
-          ...EMPTY_PLAN,
-          ...existing,
-          monthlyBenefits: existing.monthlyBenefits?.length
-            ? existing.monthlyBenefits.map((b) => ({ ...b }))
-            : [{ ...DEFAULT_BENEFIT }],
-          yearlyBenefits: existing.yearlyBenefits?.length
-            ? existing.yearlyBenefits.map((b) => ({ ...b }))
-            : [{ ...DEFAULT_BENEFIT }],
+    const loadBenefitTypes = async () => {
+      const apiTag = "[GET /membership-plans/membership-benefit-types]";
+      try {
+        setBenefitTypesLoading(true);
+        setBenefitTypesError(null);
+
+        const res = await fetch(ADMIN_MEMBERSHIP_API.GET_BENEFIT_TYPES, {
+          method: "GET",
+          headers: getHeaders(),
         });
-      } else {
-        setFormData(EMPTY_PLAN);
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+          throw new Error(`${apiTag} ${json.message || `HTTP ${res.status}`}`);
+        }
+
+        const activeTypes = (json.data || []).filter(
+          (item) => !item.status || item.status === "ACTIVE"
+        );
+        setBenefitTypes(activeTypes);
+      } catch (err) {
+        const msg = err.message.startsWith("[GET")
+          ? err.message
+          : `${apiTag} ${err.message}`;
+        console.error(msg);
+        setBenefitTypesError(msg);
+      } finally {
+        setBenefitTypesLoading(false);
       }
-    } else {
+    };
+
+    loadBenefitTypes();
+  }, []);
+
+  // 2. GET plan details in Edit mode
+  useEffect(() => {
+    if (!isEditMode) {
       setFormData(EMPTY_PLAN);
+      setPlanLoading(false);
+      return;
     }
+
+    const loadPlanDetails = async () => {
+      const apiTag = `[GET /membership-plans] (id=${planId})`;
+      try {
+        setPlanLoading(true);
+
+        const res = await fetch(ADMIN_MEMBERSHIP_API.GET_ALL_PLANS, {
+          method: "GET",
+          headers: getHeaders(),
+        });
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+          throw new Error(`${apiTag} ${json.message || `HTTP ${res.status}`}`);
+        }
+
+        const existing = (json.data || []).find(
+          (p) => String(p.id) === String(planId)
+        );
+
+        if (!existing) {
+          toast.error(`${apiTag} Plan not found`);
+          setFormData(EMPTY_PLAN);
+          return;
+        }
+
+        const monthlyNum = Number(existing.monthly_price || 0);
+        const yearlyNum = Number(existing.yearly_price || 0);
+
+        setFormData({
+          name: existing.plan_name || "",
+          shortDescription: existing.plan_description || "",
+          isFree: monthlyNum === 0 && yearlyNum === 0,
+          monthlyPrice: monthlyNum,
+          yearlyPrice: yearlyNum,
+          monthlyBenefits: mapApiBenefitsToForm(existing.monthly_benefits),
+          yearlyBenefits: mapApiBenefitsToForm(existing.yearly_benefits),
+          buttonText: existing.button_text || "",
+          badgeText: existing.badge_text || "",
+          status: existing.status || "ACTIVE",
+        });
+      } catch (err) {
+        const msg = err.message.startsWith("[GET")
+          ? err.message
+          : `${apiTag} ${err.message}`;
+        console.error(msg);
+        toast.error(msg);
+      } finally {
+        setPlanLoading(false);
+      }
+    };
+
+    loadPlanDetails();
   }, [planId, isEditMode]);
+
+  const requiresNumberValue = (benefitTypeId) => {
+    if (!benefitTypeId) return false;
+    const matched = benefitTypes.find(
+      (item) => String(item.id) === String(benefitTypeId)
+    );
+    return matched ? NUMBER_REQUIRED_CODES.has(matched.benefit_code) : false;
+  };
+
+  const formatBenefitValueForApi = (benefit) => {
+    if (!benefit.benefitTypeId) {
+      return null;
+    }
+
+    const matched = benefitTypes.find(
+      (item) => String(item.id) === String(benefit.benefitTypeId)
+    );
+    const raw = benefit.numberValue;
+
+    if (!matched || !NUMBER_REQUIRED_CODES.has(matched.benefit_code)) {
+      return "Free";
+    }
+
+    if (raw === "" || raw === null || raw === undefined) {
+      return "";
+    }
+
+    const str = String(raw).trim();
+    if (matched.benefit_code === "PERCENTAGE_DISCOUNT") {
+      return str.endsWith("%") ? str : `${str}%`;
+    }
+    return str;
+  };
+
+  // Keeps any row with benefit description even if no benefit type is selected
+  const normalizeBenefitsForApi = (list) =>
+    list
+      .filter((b) => (b.text || "").trim().length > 0)
+      .map((b) => ({
+        benefit_type_id: b.benefitTypeId ? Number(b.benefitTypeId) : null,
+        benefit_value: formatBenefitValueForApi(b),
+        benefit_description: (b.text || "").trim(),
+      }));
 
   const handleFieldChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -164,83 +258,72 @@ const PlanForm = () => {
     navigate("/admin-dashboard/membership/plans");
   };
 
-  const normalizeBenefits = (list) =>
-    list
-      .map((b) => {
-        const opt = BENEFIT_OPTIONS.find((o) => o.value === b.type);
-        const needsNum = Boolean(opt?.needsNumber);
-        return {
-          text: (b.text || "").trim(),
-          type: b.type || "none",
-          numberValue:
-            needsNum && b.numberValue !== "" && b.numberValue !== null
-              ? Number(b.numberValue)
-              : null,
-        };
-      })
-      .filter((b) => b.text);
-
-  const handleSavePlan = (e) => {
+  // 3. POST (create) or PATCH (update) plan
+  const handleSavePlan = async (e) => {
     e.preventDefault();
+    const method = isEditMode ? "PATCH" : "POST";
+    const apiTag = isEditMode
+      ? `[PATCH /membership-plans/${planId}]`
+      : "[POST /membership-plans]";
+
     setSaving(true);
 
-    let payload;
+    const payload = {
+      plan_name: formData.name.trim(),
+      plan_description: formData.shortDescription.trim(),
+      monthly_price: formData.isFree ? 0 : Number(formData.monthlyPrice) || 0,
+      yearly_price: formData.isFree ? 0 : Number(formData.yearlyPrice) || 0,
+      monthly_benefits: normalizeBenefitsForApi(formData.monthlyBenefits),
+      yearly_benefits: normalizeBenefitsForApi(formData.yearlyBenefits),
+      button_text: formData.buttonText.trim() || null,
+      badge_text: formData.badgeText.trim() || null,
+      ...(isEditMode ? { status: formData.status || "ACTIVE" } : {}),
+    };
 
-    if (isEditMode) {
-      // Only update the active cycle (monthly OR yearly), leaving the other cycle untouched
-      payload = {
-        name: formData.name.trim(),
-        shortDescription: formData.shortDescription.trim(),
-        isFree: formData.isFree,
-        cycle: editCycle,
-        ...(editCycle === "monthly"
-          ? {
-              monthlyPrice: formData.isFree ? 0 : Number(formData.monthlyPrice) || 0,
-              monthlyBenefits: normalizeBenefits(formData.monthlyBenefits),
-            }
-          : {
-              yearlyPrice: formData.isFree ? 0 : Number(formData.yearlyPrice) || 0,
-              yearlyBenefits: normalizeBenefits(formData.yearlyBenefits),
-            }),
-        buttonText: formData.buttonText.trim(),
-        badgeText: formData.badgeText.trim(),
-      };
-    } else {
-      // Add mode saves both monthly and yearly prices & benefits
-      payload = {
-        name: formData.name.trim(),
-        shortDescription: formData.shortDescription.trim(),
-        isFree: formData.isFree,
-        monthlyPrice: formData.isFree ? 0 : Number(formData.monthlyPrice) || 0,
-        yearlyPrice: formData.isFree ? 0 : Number(formData.yearlyPrice) || 0,
-        monthlyBenefits: normalizeBenefits(formData.monthlyBenefits),
-        yearlyBenefits: normalizeBenefits(formData.yearlyBenefits),
-        buttonText: formData.buttonText.trim(),
-        badgeText: formData.badgeText.trim(),
-      };
-    }
+    try {
+      const url = isEditMode
+        ? ADMIN_MEMBERSHIP_API.UPDATE_PLAN(planId)
+        : ADMIN_MEMBERSHIP_API.CREATE_PLAN;
 
-    console.log(
-      isEditMode ? `Updating ${editCycle} plan ${planId}:` : "Creating new plan:",
-      payload
-    );
+      const res = await fetch(url, {
+        method,
+        headers: getHeaders(),
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
 
-    setTimeout(() => {
-      setSaving(false);
+      if (!res.ok || !json.success) {
+        throw new Error(`${apiTag} ${json.message || `HTTP ${res.status}`}`);
+      }
+
       toast.success(
-        isEditMode
-          ? `${formData.name || "Membership"} (${editCycle}) plan updated`
-          : "New membership plan created"
+        json.message ||
+          (isEditMode
+            ? `${formData.name || "Membership"} (${editCycle}) plan updated`
+            : "New membership plan created")
       );
       navigate("/admin-dashboard/membership/plans");
-    }, 300);
+    } catch (err) {
+      const msg = err.message.startsWith("[POST") || err.message.startsWith("[PATCH")
+        ? err.message
+        : `${apiTag} ${err.message}`;
+      console.error(msg);
+      toast.error(msg);
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const cycleLabel = activeCycle === "monthly" ? "Monthly" : "Yearly";
+  if (planLoading) {
+    return (
+      <div className="plan-editor-page py-5 text-center text-muted">
+        Loading plan details...
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={handleSavePlan} className="plan-editor-page">
-      {/* Top Breadcrumb */}
       <div className="admin-breadcrumb mb-3">
         <span>Dashboard</span> / <span>Membership</span> / <span>Plans</span> /{" "}
         <span className="text-dark fw-medium">
@@ -248,7 +331,6 @@ const PlanForm = () => {
         </span>
       </div>
 
-      {/* Page Header & Save/Cancel Buttons */}
       <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-3 mb-3">
         <div>
           <h2 className="admin-page-title mb-1">
@@ -258,7 +340,7 @@ const PlanForm = () => {
           </h2>
           <p className="admin-page-subtitle mb-0">
             {isEditMode
-              ? `Editing ${cycleLabel.toLowerCase()} pricing and benefits only.`
+              ? `Editing ${cycleLabel.toLowerCase()} pricing and benefits.`
               : "Every field here maps to one part of the plan card on the website."}
           </p>
         </div>
@@ -268,6 +350,7 @@ const PlanForm = () => {
             type="button"
             className="btn btn-admin-outline"
             onClick={handleBackToPlans}
+            disabled={saving}
           >
             Cancel
           </button>
@@ -281,7 +364,6 @@ const PlanForm = () => {
         </div>
       </div>
 
-      {/* Back Link */}
       <div className="mb-4">
         <button
           type="button"
@@ -310,7 +392,9 @@ const PlanForm = () => {
                 />
               </div>
               <div className="col-md-6">
-                <label className="form-label editor-label">Short description</label>
+                <label className="form-label editor-label">
+                  Short description
+                </label>
                 <input
                   type="text"
                   className="form-control editor-input"
@@ -321,7 +405,8 @@ const PlanForm = () => {
                   }
                 />
                 <div className="form-text editor-helper">
-                  The grey line under the name, e.g. &ldquo;For regular home kitchens&rdquo;
+                  The grey line under the name, e.g. &ldquo;For regular home
+                  kitchens&rdquo;
                 </div>
               </div>
             </div>
@@ -352,7 +437,6 @@ const PlanForm = () => {
             {!formData.isFree && (
               <>
                 <div className="row g-3">
-                  {/* Show Monthly Price in Add Mode OR Edit Monthly Mode */}
                   {(!isEditMode || editCycle === "monthly") && (
                     <div className="col-md-6">
                       <label className="form-label editor-label">
@@ -374,7 +458,6 @@ const PlanForm = () => {
                     </div>
                   )}
 
-                  {/* Show Yearly Price in Add Mode OR Edit Yearly Mode */}
                   {(!isEditMode || editCycle === "yearly") && (
                     <div className="col-md-6">
                       <label className="form-label editor-label">
@@ -413,7 +496,6 @@ const PlanForm = () => {
                 3. Benefits {isEditMode ? `(${cycleLabel})` : ""}
               </h6>
 
-              {/* Show Monthly/Yearly toggle ONLY in Add mode */}
               {!isEditMode && (
                 <div className="benefit-cycle-toggle">
                   <button
@@ -443,12 +525,15 @@ const PlanForm = () => {
               green tick.
             </p>
 
+            {benefitTypesError && (
+              <div className="alert alert-warning py-2 small mb-3" role="alert">
+                {benefitTypesError}
+              </div>
+            )}
+
             <div className="d-flex flex-column gap-2 mb-3">
               {formData[activeBenefitsKey].map((benefit, index) => {
-                const selectedOpt = BENEFIT_OPTIONS.find(
-                  (o) => o.value === benefit.type
-                );
-                const showNumber = Boolean(selectedOpt?.needsNumber);
+                const showNumber = requiresNumberValue(benefit.benefitTypeId);
 
                 return (
                   <div key={index} className="benefit-row">
@@ -466,23 +551,31 @@ const PlanForm = () => {
 
                     <select
                       className="form-select editor-input benefit-type-select"
-                      value={benefit.type}
+                      value={benefit.benefitTypeId ?? ""}
+                      disabled={benefitTypesLoading}
                       onChange={(e) => {
-                        const nextType = e.target.value;
-                        const nextNeedsNum = BENEFIT_OPTIONS.find(
-                          (o) => o.value === nextType
-                        )?.needsNumber;
-                        handleBenefitChange(index, "type", nextType);
+                        const nextTypeId = e.target.value;
+                        const needsNum = requiresNumberValue(nextTypeId);
+                        handleBenefitChange(index, "benefitTypeId", nextTypeId);
                         handleBenefitChange(
                           index,
                           "numberValue",
-                          nextNeedsNum ? "" : null
+                          needsNum ? "" : null
                         );
                       }}
                     >
-                      {BENEFIT_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
+                      <option value="">
+                        {benefitTypesLoading
+                          ? "Loading benefit types..."
+                          : "Select a benefit (optional)"}
+                      </option>
+                      {benefitTypes.map((typeItem) => (
+                        <option
+                          key={typeItem.id}
+                          value={typeItem.id}
+                          title={typeItem.description}
+                        >
+                          {typeItem.benefit_name}
                         </option>
                       ))}
                     </select>
@@ -528,7 +621,9 @@ const PlanForm = () => {
 
           {/* 4. Button & Highlight */}
           <div className="admin-card">
-            <h6 className="editor-section-title mb-3">4. Button &amp; highlight</h6>
+            <h6 className="editor-section-title mb-3">
+              4. Button &amp; highlight
+            </h6>
 
             <div className="row g-3 mb-3">
               <div className="col-md-6">
@@ -538,7 +633,9 @@ const PlanForm = () => {
                   className="form-control editor-input"
                   placeholder="Become a Gold Member"
                   value={formData.buttonText}
-                  onChange={(e) => handleFieldChange("buttonText", e.target.value)}
+                  onChange={(e) =>
+                    handleFieldChange("buttonText", e.target.value)
+                  }
                 />
               </div>
             </div>
@@ -551,7 +648,9 @@ const PlanForm = () => {
                   className="form-control editor-input"
                   placeholder="Most Popular"
                   value={formData.badgeText}
-                  onChange={(e) => handleFieldChange("badgeText", e.target.value)}
+                  onChange={(e) =>
+                    handleFieldChange("badgeText", e.target.value)
+                  }
                 />
                 <div className="form-text editor-helper">
                   Only one plan should be highlighted at a time

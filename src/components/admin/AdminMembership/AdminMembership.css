@@ -586,12 +586,12 @@ select.editor-input {
    MEMBER DETAILS STYLES
 ========================================================= */
 .member-avatar-circle {
-  width: 44px;
-  height: 44px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
   background-color: #e6f4ec;
   color: #1b6b3a;
-  font-size: 0.9rem;
+  font-size: 1.3rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -608,13 +608,15 @@ select.editor-input {
 .member-meta-row {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 0.75rem;
   font-size: 0.82rem;
 }
 
+
 .meta-key {
   color: #6b7280;
+  flex-shrink: 0;
 }
 
 .meta-val {
@@ -669,7 +671,7 @@ select.editor-input {
 /* =========================================================
    RESPONSIVE ENHANCEMENTS (MOBILE & TABLET)
 ========================================================= */
-@media (max-width: 767.98px) {
+@media (max-width: 991px) {
   .admin-page-title {
     font-size: 1.35rem;
   }
@@ -698,21 +700,54 @@ select.editor-input {
   }
 }
 
-@media (max-width: 575.98px) {
+@media (max-width: 576px) {
   .admin-card {
     padding: 1rem 1.05rem;
   }
 
-  .member-meta-row {
-    flex-direction: column;
-    gap: 0.15rem;
-  }
-
-  .meta-val {
-    text-align: left;
-  }
 
   .status-pill {
     white-space: nowrap;
+  }
+}
+.member-profile-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
+}
+
+/* Left Section */
+.member-profile-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+}
+
+/* Right Section */
+.member-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+  padding-left: 1.5rem;
+  border-left: 1px solid #e5e7eb;
+}
+
+/* Mobile Responsive */
+@media (max-width: 767px) {
+  .member-profile-layout {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .member-details {
+    padding-left: 0;
+    padding-top: 1rem;
+    border-left: none;
+    border-top: 1px solid #e5e7eb;
   }
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -7,6 +7,8 @@ import './AdminMembership.css';
 const AdminMembership = () => {
   const location = useLocation();
   const navigate = useNavigate();
+
+  const [membersData, setMembersData] = useState([]);
 
   // Check if we are on one of the 3 main tabs vs a sub-page (Add/Edit Plan or Member Details)
   const path = location.pathname;
@@ -22,9 +24,62 @@ const AdminMembership = () => {
     return '';
   };
 
+  const escapeCsvCell = (value) =>
+    `"${String(value ?? '').replace(/"/g, '""')}"`;
+
   const handleExportCsv = () => {
-    // Replace with actual CSV download logic when API is integrated
-    toast.success('Members CSV exported successfully');
+    if (!isMembersTab) return;
+
+    if (!membersData || membersData.length === 0) {
+      toast.warning('No member records available to export');
+      return;
+    }
+
+    const headers = [
+      'Membership ID',
+      'User ID',
+      'Member',
+      'Phone',
+      'Plan',
+      'Start Date',
+      'Expiry Date',
+      'Price',
+      'Status',
+    ];
+
+    const rows = membersData.map((member) => [
+      member.id ?? '',
+      member.userId ?? '',
+      member.name ?? '',
+      member.phone ?? '',
+      member.plan ?? '',
+      member.start ?? '',
+      member.expiry ?? '',
+      member.saved ?? '',
+      member.status ?? '',
+    ]);
+
+    // UTF-8 BOM (\uFEFF) ensures ₹ and special characters open cleanly in Excel
+    const csvString =
+      '\uFEFF' +
+      [headers, ...rows]
+        .map((row) => row.map(escapeCsvCell).join(','))
+        .join('\r\n');
+
+    const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const dateStamp = new Date().toISOString().slice(0, 10);
+
+    link.href = url;
+    link.setAttribute('download', `membership-members-${dateStamp}.csv`);
+    document.body.appendChild(link);
+    link.click();
+
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast.success(`Exported ${membersData.length} members to CSV`);
   };
 
   return (
@@ -98,7 +153,7 @@ const AdminMembership = () => {
       ) : null}
 
       {/* Renders Active Tab or Sub-Page (PlanForm / MemberDetails) */}
-      <Outlet />
+      <Outlet context={{ setMembersData }} />
     </div>
   );
 };

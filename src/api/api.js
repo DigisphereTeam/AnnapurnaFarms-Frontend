@@ -76,8 +76,10 @@ export const ORDERS_API = {
 };
 export const ADDRESS_API = {
   GET_ADDRESSES: (userId) => `${BASE_URL}/user/${userId}/addresses`,
-  UPDATE_ADDRESS: (userId, addressId) =>`${BASE_URL}/user/${userId}/addresses/${addressId}`,
-  DELETE_ADDRESS: (userId, addressId) =>`${BASE_URL}/user/${userId}/addresses/${addressId}`,
+  UPDATE_ADDRESS: (userId, addressId) =>
+    `${BASE_URL}/user/${userId}/addresses/${addressId}`,
+  DELETE_ADDRESS: (userId, addressId) =>
+    `${BASE_URL}/user/${userId}/addresses/${addressId}`,
 };
 
 //Dashboard
@@ -111,7 +113,25 @@ export const FORGOT_PASSWORD_API = {
   RESET_PASSWORD: `${BASE_URL}/user/resetPassword`,
 };
 
-
 export const FEATURED_PRODUCTS = {
   GET_HOME_PRODUCTS: `${BASE_URL}/products/home`,
+};
+
+//Admin Membership API
+export const ADMIN_MEMBERSHIP_API = {
+  GET_DASHBOARD: `${BASE_URL}/membership-plans/dashboard`,
+  GET_MEMBERS_BY_PLAN: (subscriptionType = "MONTHLY") =>
+    `${BASE_URL}/membership-plans/dashboard/members-by-plan?subscription_type=${encodeURIComponent(
+      subscriptionType.toUpperCase(),
+    )}`,
+  GET_ALL_PLANS: `${BASE_URL}/membership-plans`,
+  GET_BENEFIT_TYPES: `${BASE_URL}/membership-plans/membership-benefit-types`,
+  CREATE_PLAN: `${BASE_URL}/membership-plans`,
+  UPDATE_PLAN: (planId) => `${BASE_URL}/membership-plans/${planId}`,
+  GET_USER_MEMBERSHIPS: (status) =>
+    status
+      ? `${BASE_URL}/user-memberships?status=${encodeURIComponent(status)}`
+      : `${BASE_URL}/user-memberships`,
+  GET_MEMBERSHIP_DETAILS: (memberId) =>
+  `${BASE_URL}/user-memberships/${encodeURIComponent(memberId)}/membership-details`,    
 };

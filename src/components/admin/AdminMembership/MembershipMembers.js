@@ -1,64 +1,230 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { FaSearch } from 'react-icons/fa';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from "react";
+import { FaSearch } from "react-icons/fa";
+import { useNavigate, useOutletContext } from "react-router-dom";
+import { ADMIN_MEMBERSHIP_API } from "../../../api/api";
 
 const ITEMS_PER_PAGE = 10;
 
+const STATUS_TABS = [
+  { key: "", label: "All" },
+  { key: "ACTIVE", label: "Active" },
+  { key: "EXPIRING_SOON", label: "Expiring soon" },
+  { key: "EXPIRED", label: "Expired" },
+  { key: "CANCELLED", label: "Cancelled" },
+];
+
+const formatStatusLabel = (status) => {
+  switch (String(status || "").toUpperCase()) {
+    case "ACTIVE":
+      return "Active";
+    case "EXPIRING_SOON":
+      return "Expiring soon";
+    case "EXPIRED":
+      return "Expired";
+    case "CANCELLED":
+      return "Cancelled";
+    default:
+      return status || "Active";
+  }
+};
+
+const formatDate = (isoString) => {
+  if (!isoString) return "—";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatCurrency = (val) => {
+  const num = Number(val);
+  if (Number.isNaN(num)) return "₹0";
+  return `₹${num.toLocaleString("en-IN", {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
+};
+
 const MembershipMembers = () => {
   const navigate = useNavigate();
-  const [selectedFilter, setSelectedFilter] = useState('All');
-  const [searchQuery, setSearchQuery] = useState('');
+  const outletContext = useOutletContext();
+  const setMembersData = outletContext?.setMembersData;
+
+  const [selectedFilter, setSelectedFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Mock members list (ready for API pagination & filtering)
-  const members = [
-    { id: 'AF-M1042', name: 'Lakshmi Prasanna', phone: '98480 12345', plan: 'Yearly', start: '12 Jan 2026', expiry: '11 Jan 2027', saved: '₹1,840', status: 'Active' },
-    { id: 'AF-M1043', name: 'Ravi Teja', phone: '90000 45612', plan: 'Monthly', start: '24 Oct 2026', expiry: '23 Nov 2026', saved: '₹210', status: 'Expiring soon' },
-    { id: 'AF-M1044', name: 'Sravani K', phone: '91000 78123', plan: 'Quarterly', start: '02 Sep 2026', expiry: '01 Dec 2026', saved: '₹560', status: 'Expiring soon' },
-    { id: 'AF-M1045', name: 'Mahesh Reddy', phone: '98660 33421', plan: 'Yearly', start: '05 Mar 2026', expiry: '04 Mar 2027', saved: '₹1,320', status: 'Active' },
-    { id: 'AF-M1046', name: 'Anitha Rao', phone: '99490 22118', plan: 'Monthly', start: '01 Sep 2026', expiry: '30 Sep 2026', saved: '₹150', status: 'Expired' },
-    { id: 'AF-M1047', name: 'Kiran Kumar', phone: '97010 56789', plan: 'Quarterly', start: '15 Aug 2026', expiry: '14 Nov 2026', saved: '₹430', status: 'Cancelled' },
-    { id: 'AF-M1048', name: 'Divya Sri', phone: '93910 11220', plan: 'Monthly', start: '18 Nov 2026', expiry: '17 Dec 2026', saved: '₹40', status: 'Active' },
-    { id: 'AF-M1049', name: 'Suresh Babu', phone: '98850 90876', plan: 'Yearly', start: '20 Nov 2026', expiry: '19 Nov 2027', saved: '₹0', status: 'Active' },
-    { id: 'AF-M1050', name: 'Harika V', phone: '98491 55210', plan: 'Monthly', start: '04 Nov 2026', expiry: '03 Dec 2026', saved: '₹120', status: 'Active' },
-    { id: 'AF-M1051', name: 'Praveen Kumar', phone: '90123 44567', plan: 'Yearly', start: '10 Feb 2026', expiry: '09 Feb 2027', saved: '₹980', status: 'Active' },
-    { id: 'AF-M1052', name: 'Swapna Rani', phone: '96760 88912', plan: 'Quarterly', start: '20 Aug 2026', expiry: '19 Nov 2026', saved: '₹340', status: 'Expired' },
-    { id: 'AF-M1053', name: 'Karthik N', phone: '99890 11234', plan: 'Monthly', start: '22 Nov 2026', expiry: '21 Dec 2026', saved: '₹75', status: 'Active' },
-  ];
+  const [members, setMembers] = useState([]);
+  const [allCounts, setAllCounts] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Reset to page 1 when filter or search changes
+  useEffect(() => {
+    let isMounted = true;
+
+    const fetchMembers = async () => {
+      const apiTag = `[GET /user-memberships] (filter=${selectedFilter})`;
+      try {
+        setLoading(true);
+        setError(null);
+
+        const token =
+          localStorage.getItem("accessToken") ||
+          localStorage.getItem("token") ||
+          "";
+
+        const res = await fetch(
+          ADMIN_MEMBERSHIP_API.GET_USER_MEMBERSHIPS(selectedFilter),
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+          },
+        );
+
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+          throw new Error(`${apiTag} ${json.message || `HTTP ${res.status}`}`);
+        }
+
+        const mapped = (json.data || []).map((row) => {
+          const fullName =
+            `${row.first_name || ""} ${row.last_name || ""}`.trim();
+          const cycleText = row.subscription_type
+            ? ` (${row.subscription_type.charAt(0)}${row.subscription_type
+                .slice(1)
+                .toLowerCase()})`
+            : "";
+
+          const statusLabel =
+            selectedFilter === "EXPIRING_SOON" &&
+            String(row.status || "").toUpperCase() === "ACTIVE"
+              ? "Expiring soon"
+              : formatStatusLabel(row.status);
+
+          return {
+            id: row.id,
+            userId: row.user_id,
+            name: fullName || `User #${row.user_id || row.id}`,
+            phone: row.phone_number || "—",
+            plan: `${row.plan_name || "—"}${cycleText}`,
+            start: formatDate(row.start_date),
+            expiry: formatDate(row.expiry_date),
+            saved: formatCurrency(row.amount),
+            status: statusLabel,
+          };
+        });
+
+        if (isMounted) {
+          setMembers(mapped);
+
+          if (selectedFilter === "") {
+            let expiringCount = 0;
+            try {
+              const expRes = await fetch(
+                ADMIN_MEMBERSHIP_API.GET_USER_MEMBERSHIPS("EXPIRING_SOON"),
+                {
+                  method: "GET",
+                  headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                  },
+                },
+              );
+              const expJson = await expRes.json();
+              if (expRes.ok && expJson.success) {
+                expiringCount = (expJson.data || []).length;
+              }
+            } catch (e) {
+              console.error(
+                "[GET /user-memberships] (filter=EXPIRING_SOON) count failed",
+                e,
+              );
+            }
+
+            if (isMounted) {
+              setAllCounts({
+                "": mapped.length,
+                ACTIVE: mapped.filter((m) => m.status === "Active").length,
+                EXPIRING_SOON: expiringCount,
+                EXPIRED: mapped.filter((m) => m.status === "Expired").length,
+                CANCELLED: mapped.filter((m) => m.status === "Cancelled")
+                  .length,
+              });
+            }
+          }
+        }
+      } catch (err) {
+        const msg = err.message.startsWith("[GET")
+          ? err.message
+          : `${apiTag} ${err.message}`;
+        console.error(msg);
+        if (isMounted) {
+          setError(msg);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchMembers();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedFilter]);
+
   useEffect(() => {
     setCurrentPage(1);
   }, [selectedFilter, searchQuery]);
 
-  // Dynamic filter pill counts
   const filterOptions = useMemo(() => {
-    return [
-      { label: 'All', count: members.length },
-      { label: 'Active', count: members.filter((m) => m.status === 'Active').length },
-      { label: 'Expiring soon', count: members.filter((m) => m.status === 'Expiring soon').length },
-      { label: 'Expired', count: members.filter((m) => m.status === 'Expired').length },
-      { label: 'Cancelled', count: members.filter((m) => m.status === 'Cancelled').length },
-    ];
-  }, [members]);
-
-  // Filtered + searched rows
-  const filteredMembers = useMemo(() => {
-    return members.filter((member) => {
-      const matchesStatus =
-        selectedFilter === 'All' || member.status === selectedFilter;
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        member.name.toLowerCase().includes(q) ||
-        member.id.toLowerCase().includes(q) ||
-        member.phone.includes(q);
-      return matchesStatus && matchesSearch;
+    return STATUS_TABS.map((tab) => {
+      let count =
+        allCounts && allCounts[tab.key] !== undefined
+          ? allCounts[tab.key]
+          : null;
+      if (!loading && selectedFilter === tab.key) {
+        count = members.length;
+      }
+      return { ...tab, count };
     });
-  }, [members, selectedFilter, searchQuery]);
+  }, [allCounts, selectedFilter, members.length, loading]);
 
-  // Pagination (10 members per page)
-  const totalPages = Math.max(1, Math.ceil(filteredMembers.length / ITEMS_PER_PAGE));
+  const filteredMembers = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return members;
+
+    return members.filter(
+      (member) =>
+        member.name.toLowerCase().includes(q) ||
+        String(member.id).toLowerCase().includes(q) ||
+        String(member.userId || "")
+          .toLowerCase()
+          .includes(q) ||
+        String(member.phone).includes(q) ||
+        member.plan.toLowerCase().includes(q),
+    );
+  }, [members, searchQuery]);
+
+  useEffect(() => {
+    if (typeof setMembersData === "function") {
+      setMembersData(filteredMembers);
+    }
+  }, [filteredMembers, setMembersData]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredMembers.length / ITEMS_PER_PAGE),
+  );
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
   const paginatedMembers = useMemo(() => {
@@ -67,21 +233,27 @@ const MembershipMembers = () => {
   }, [filteredMembers, safeCurrentPage]);
 
   const startEntry =
-    filteredMembers.length === 0 ? 0 : (safeCurrentPage - 1) * ITEMS_PER_PAGE + 1;
-  const endEntry = Math.min(safeCurrentPage * ITEMS_PER_PAGE, filteredMembers.length);
+    filteredMembers.length === 0
+      ? 0
+      : (safeCurrentPage - 1) * ITEMS_PER_PAGE + 1;
+  const endEntry = Math.min(
+    safeCurrentPage * ITEMS_PER_PAGE,
+    filteredMembers.length,
+  );
 
   const getStatusClass = (status) => {
-    switch (status.toLowerCase()) {
-      case 'active':
-        return 'status-active';
-      case 'expiring soon':
-        return 'status-expiring';
-      case 'cancelled':
-        return 'status-cancelled';
-      case 'expired':
-        return 'status-expired';
+    switch (String(status || "").toLowerCase()) {
+      case "active":
+        return "status-active";
+      case "expiring soon":
+      case "expiring_soon":
+        return "status-expiring";
+      case "cancelled":
+        return "status-cancelled";
+      case "expired":
+        return "status-expired";
       default:
-        return 'status-active';
+        return "status-active";
     }
   };
 
@@ -92,20 +264,23 @@ const MembershipMembers = () => {
         <div className="d-flex flex-wrap gap-2">
           {filterOptions.map((pill) => (
             <button
-              key={pill.label}
+              key={pill.key}
               type="button"
               className={`member-filter-pill ${
-                selectedFilter === pill.label ? 'active' : ''
+                selectedFilter === pill.key ? "active" : ""
               }`}
-              onClick={() => setSelectedFilter(pill.label)}
+              onClick={() => setSelectedFilter(pill.key)}
             >
-              {pill.label} · {pill.count}
+              {pill.label}
+              {pill.count !== null ? ` · ${pill.count}` : ""}
             </button>
           ))}
         </div>
 
         <div className="member-search-box">
-          <span className="search-icon"><FaSearch /></span>
+          <span className="search-icon">
+            <FaSearch />
+          </span>
           <input
             type="text"
             className="form-control"
@@ -115,6 +290,12 @@ const MembershipMembers = () => {
           />
         </div>
       </div>
+
+      {error && (
+        <div className="alert alert-danger py-2 small mb-3" role="alert">
+          {error}
+        </div>
+      )}
 
       {/* Members Table Card */}
       <div className="admin-card p-0 overflow-hidden">
@@ -127,18 +308,23 @@ const MembershipMembers = () => {
                 <th>Plan</th>
                 <th>Start</th>
                 <th>Expiry</th>
-                <th>Saved so far</th>
+                <th>Price</th>
                 <th>Status</th>
-                <th className="pe-4 text-end"></th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {paginatedMembers.length > 0 ? (
+              {loading ? (
+                <tr>
+                  <td colSpan="8" className="text-center py-4 text-muted">
+                    Loading members...
+                  </td>
+                </tr>
+              ) : paginatedMembers.length > 0 ? (
                 paginatedMembers.map((member) => (
                   <tr key={member.id}>
                     <td className="ps-4">
                       <div className="fw-semibold text-dark">{member.name}</div>
-                      <div className="small text-muted">{member.id}</div>
                     </td>
                     <td>{member.phone}</td>
                     <td>{member.plan}</td>
@@ -146,7 +332,9 @@ const MembershipMembers = () => {
                     <td>{member.expiry}</td>
                     <td className="fw-medium">{member.saved}</td>
                     <td>
-                      <span className={`status-pill ${getStatusClass(member.status)}`}>
+                      <span
+                        className={`status-pill ${getStatusClass(member.status)}`}
+                      >
                         {member.status}
                       </span>
                     </td>
@@ -155,7 +343,9 @@ const MembershipMembers = () => {
                         type="button"
                         className="btn-view-link"
                         onClick={() =>
-                          navigate(`/admin-dashboard/membership/members/${member.id}`)
+                          navigate(
+                            `/admin-dashboard/membership/members/${member.userId || member.id}`,
+                          )
                         }
                       >
                         View
@@ -185,11 +375,15 @@ const MembershipMembers = () => {
               Page {safeCurrentPage} of {totalPages}
             </span>
 
-            <div className="btn-group btn-group-sm ms-1" role="group" aria-label="Pagination">
+            <div
+              className="btn-group btn-group-sm ms-1"
+              role="group"
+              aria-label="Pagination"
+            >
               <button
                 type="button"
                 className="btn btn-outline-secondary"
-                disabled={safeCurrentPage <= 1}
+                disabled={safeCurrentPage <= 1 || loading}
                 onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
               >
                 Prev
@@ -206,7 +400,7 @@ const MembershipMembers = () => {
               <button
                 type="button"
                 className="btn btn-outline-secondary"
-                disabled={safeCurrentPage >= totalPages}
+                disabled={safeCurrentPage >= totalPages || loading}
                 onClick={() =>
                   setCurrentPage((prev) => Math.min(totalPages, prev + 1))
                 }

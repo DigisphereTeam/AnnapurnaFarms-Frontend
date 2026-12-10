@@ -1,94 +1,182 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ADMIN_MEMBERSHIP_API } from "../../../api/api";
 
 const MembershipOverview = () => {
   const navigate = useNavigate();
-  const [planCycleFilter, setPlanCycleFilter] = useState("monthly"); // 'monthly' | 'yearly'
+  
+  const [dashboardData, setDashboardData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Mock data (ready to swap with API response)
-  const kpiStats = [
-    { label: "Active members", value: "248" },
-    { label: "New this month", value: "31" },
-    { label: "Expiring in 7 days", value: "12" },
-    { label: "Membership revenue", value: "₹74,600" },
-  ];
+  const [planCycleFilter, setPlanCycleFilter] = useState("MONTHLY"); // 'MONTHLY' | 'YEARLY'
+  const [plansData, setPlansData] = useState([]);
+  const [plansLoading, setPlansLoading] = useState(true);
+  const [plansError, setPlansError] = useState(null);
 
-  const expiringSoon = [
-    {
-      id: "AF-M1043",
-      name: "Ravi Teja",
-      phone: "90000 45612",
-      plan: "Monthly",
-      expires: "23 Nov 2026",
-    },
-    {
-      id: "AF-M1044",
-      name: "Sravani K",
-      phone: "91000 78123",
-      plan: "Quarterly",
-      expires: "01 Dec 2026",
-    },
-  ];
+useEffect(() => {
+    let isMounted = true;
 
-  // Members count by billing cycle and tier (Basic, Gold, Diamond)
-  const membersByPlanData = {
-    monthly: [
-      { label: "Basic", count: 54 },
-      { label: "Gold", count: 38 },
-      { label: "Diamond", count: 22 },
-    ],
-    yearly: [
-      { label: "Basic", count: 46 },
-      { label: "Gold", count: 58 },
-      { label: "Diamond", count: 30 },
-    ],
+    const loadDashboard = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const token = localStorage.getItem("accessToken");
+        const response = await fetch(ADMIN_MEMBERSHIP_API.GET_DASHBOARD, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+
+        const json = await response.json();
+
+        if (!response.ok || !json.success) {
+          throw new Error(json.message || "Unable to fetch dashboard data");
+        }
+
+        if (isMounted) {
+          setDashboardData(json.data);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setError(err.message);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadDashboard();
+
+    return () => {
+      isMounted = false;
+    };
+}, []);
+
+useEffect(() => {
+    let isMounted = true;
+
+    const loadMembersByPlan = async () => {
+      try {
+        setPlansLoading(true);
+        setPlansError(null);
+
+        const token = localStorage.getItem("accessToken");
+        const res = await fetch(
+          ADMIN_MEMBERSHIP_API.GET_MEMBERS_BY_PLAN(planCycleFilter),
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+          }
+        );
+
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || "Failed to load members by plan");
+        }
+
+        if (isMounted) {
+          setPlansData(json.data?.plans || []);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setPlansError(err.message);
+        }
+      } finally {
+        if (isMounted) {
+          setPlansLoading(false);
+        }
+      }
+    };
+
+    loadMembersByPlan();
+
+    return () => {
+      isMounted = false;
+    };
+}, [planCycleFilter]);
+
+  const formatDate = (isoDate) => {
+    if (!isoDate) return "-";
+    return new Date(isoDate).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
   };
 
-  // Compute progress percentage dynamically for the selected billing cycle
-  const currentPlanBreakdown = useMemo(() => {
-    const items = membersByPlanData[planCycleFilter] || [];
-    const total = items.reduce((sum, item) => sum + item.count, 0);
+  const formatRupees = (val) => {
+    const num = Number(val || 0);
+    return `₹${num.toLocaleString("en-IN", {
+      minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    })}`;
+  };
 
-    return items.map((item) => ({
+  // 1. Top 4 KPI Cards (from data.overview)
+  const kpiStats = useMemo(() => {
+    const overview = dashboardData?.overview || {};
+    return [
+      { label: "Active members", value: overview.active_members ?? "0" },
+      { label: "New this month", value: overview.new_this_month ?? "0" },
+      {
+        label: "Expiring in 7 days",
+        value: overview.expiring_in_7_days ?? "0",
+      },
+      {
+        label: "Membership revenue",
+        value: formatRupees(overview.membership_revenue),
+      },
+    ];
+  }, [dashboardData]);
+
+  // 2. Expiring Soon Table (from data.expiring_soon)
+  const expiringSoon = useMemo(() => {
+    return (dashboardData?.expiring_soon || []).map((item) => ({
+      id: item.membership_id,
+      name: `${item.first_name || ""} ${item.last_name || ""}`.trim(),
+      phone: item.phone_number,
+      plan: item.plan_name, // or item.subscription_type if you prefer "MONTHLY"
+      expires: formatDate(item.expiry_date),
+    }));
+  }, [dashboardData]);
+
+  // 3. Recent Sign-ups Table (from data.recent_signups)
+  const recentSignups = useMemo(() => {
+    return (dashboardData?.recent_signups || []).map((row) => ({
+      id: row.membership_id,
+      name: (row.member_name || "").trim(),
+      plan: row.plan_name, // or row.subscription_type
+      started: formatDate(row.start_date),
+      paid: formatRupees(row.paid_amount),
+      status: row.status, // e.g. "ACTIVE", "EXPIRED" (getStatusClass already uses .toLowerCase())
+    }));
+  }, [dashboardData]);
+
+  const currentPlanBreakdown = useMemo(() => {
+    const normalized = plansData.map((plan) => ({
+      id: plan.plan_id,
+      label: plan.plan_name,
+      count: Number(plan.members_count) || 0,
+    }));
+
+    const total = normalized.reduce((sum, item) => sum + item.count, 0);
+
+    return normalized.map((item) => ({
       ...item,
       percentage: total > 0 ? Math.round((item.count / total) * 100) : 0,
     }));
-  }, [planCycleFilter]);
+  }, [plansData]);
 
-  const recentSignups = [
-    {
-      id: "AF-M1049",
-      name: "Suresh Babu",
-      plan: "Yearly",
-      started: "20 Nov 2026",
-      paid: "₹1,499",
-      status: "Active",
-    },
-    {
-      id: "AF-M1048",
-      name: "Divya Sri",
-      plan: "Monthly",
-      started: "18 Nov 2026",
-      paid: "₹199",
-      status: "Active",
-    },
-    {
-      id: "AF-M1047",
-      name: "Kiran Kumar",
-      plan: "Quarterly",
-      started: "15 Aug 2026",
-      paid: "₹499",
-      status: "Paused",
-    },
-    {
-      id: "AF-M1046",
-      name: "Anitha Rao",
-      plan: "Monthly",
-      started: "01 Sep 2026",
-      paid: "₹199",
-      status: "Expired",
-    },
-  ];
 
   const getStatusClass = (status) => {
     switch (status.toLowerCase()) {
@@ -105,6 +193,11 @@ const MembershipOverview = () => {
 
   return (
     <div className="membership-overview">
+      {error && (
+        <div className="alert alert-danger mb-3" role="alert">
+          {error}
+        </div>
+      )}
       {/* Row 1: 4 KPI Cards */}
       <div className="row g-3 mb-4">
         {kpiStats.map((stat, idx) => (
@@ -142,24 +235,40 @@ const MembershipOverview = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {expiringSoon.map((item) => (
-                    <tr
-                      key={item.id}
-                      className="clickable-row"
-                      onClick={() =>
-                        navigate(
-                          `/admin-dashboard/membership/members/${item.id}`,
-                        )
-                      }
-                    >
-                      <td>
-                        <div className="fw-semibold text-dark">{item.name}</div>
-                        <div className="small text-muted">{item.phone}</div>
+                  {loading ? (
+                    <tr>
+                      <td colSpan="3" className="text-center text-muted py-3">
+                        Loading expiring memberships...
                       </td>
-                      <td>{item.plan}</td>
-                      <td>{item.expires}</td>
                     </tr>
-                  ))}
+                  ) : expiringSoon.length === 0 ? (
+                    <tr>
+                      <td colSpan="3" className="text-center text-muted py-3">
+                        No memberships expiring in the next 7 days.
+                      </td>
+                    </tr>
+                  ) : (
+                    expiringSoon.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="clickable-row"
+                        onClick={() =>
+                          navigate(
+                            `/admin-dashboard/membership/members/${item.id}`,
+                          )
+                        }
+                      >
+                        <td>
+                          <div className="fw-semibold text-dark">
+                            {item.name}
+                          </div>
+                          <div className="small text-muted">{item.phone}</div>
+                        </td>
+                        <td>{item.plan}</td>
+                        <td>{item.expires}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -167,26 +276,39 @@ const MembershipOverview = () => {
         </div>
 
         {/* Members by Plan */}
-        <div className="col-12 col-lg-6">
-          <div className="admin-card h-100">
-            <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
-              <h5 className="card-section-title mb-0">Members by plan</h5>
+      <div className="col-12 col-lg-6">
+        <div className="admin-card h-100">
+          <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <h5 className="card-section-title mb-0">Members by plan</h5>
 
-              <select
-                aria-label="Filter members by billing cycle"
-                className="form-select form-select-sm"
-                style={{ width: "auto", minWidth: "110px" }}
-                value={planCycleFilter}
-                onChange={(e) => setPlanCycleFilter(e.target.value)}
-              >
-                <option value="monthly">Monthly</option>
-                <option value="yearly">Yearly</option>
-              </select>
+            <select
+              aria-label="Filter members by billing cycle"
+              className="form-select form-select-sm"
+              style={{ width: "auto", minWidth: "110px" }}
+              value={planCycleFilter}
+              onChange={(e) => setPlanCycleFilter(e.target.value)}
+            >
+              <option value="MONTHLY">Monthly</option>
+              <option value="YEARLY">Yearly</option>
+            </select>
+          </div>
+
+          {plansError ? (
+            <div className="alert alert-danger py-2 small mb-0" role="alert">
+              {plansError}
             </div>
-
+          ) : plansLoading ? (
+            <div className="text-center text-muted small py-4">
+              Loading plan breakdown...
+            </div>
+          ) : currentPlanBreakdown.length === 0 ? (
+            <div className="text-center text-muted small py-4">
+              No plans found for {planCycleFilter.toLowerCase()}.
+            </div>
+          ) : (
             <div className="d-flex flex-column gap-3 mt-2">
               {currentPlanBreakdown.map((item) => (
-                <div key={item.label}>
+                <div key={item.id}>
                   <div className="d-flex justify-content-between align-items-center mb-1">
                     <span className="fw-semibold small text-dark">
                       {item.label}
@@ -204,7 +326,7 @@ const MembershipOverview = () => {
                 </div>
               ))}
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -232,32 +354,47 @@ const MembershipOverview = () => {
               </tr>
             </thead>
             <tbody>
-              {recentSignups.map((row) => (
-                <tr
-                  key={row.id}
-                  className="clickable-row"
-                  onClick={() =>
-                    navigate(`/admin-dashboard/membership/members/${row.id}`)
-                  }
-                >
-                  <td className="fw-semibold text-dark">{row.name}</td>
-                  <td>{row.plan}</td>
-                  <td>{row.started}</td>
-                  <td className="fw-medium">{row.paid}</td>
-                  <td>
-                    <span
-                      className={`status-pill ${getStatusClass(row.status)}`}
-                    >
-                      {row.status}
-                    </span>
+              {loading ? (
+                <tr>
+                  <td colSpan="5" className="text-center text-muted py-3">
+                    Loading recent sign-ups...
                   </td>
                 </tr>
-              ))}
+              ) : recentSignups.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="text-center text-muted py-3">
+                    No recent sign-ups found.
+                  </td>
+                </tr>
+              ) : (
+                recentSignups.map((row) => (
+                  <tr
+                    key={row.id}
+                    className="clickable-row"
+                    onClick={() =>
+                      navigate(`/admin-dashboard/membership/members/${row.id}`)
+                    }
+                  >
+                    <td className="fw-semibold text-dark">{row.name}</td>
+                    <td>{row.plan}</td>
+                    <td>{row.started}</td>
+                    <td className="fw-medium">{row.paid}</td>
+                    <td>
+                      <span
+                        className={`status-pill ${getStatusClass(row.status)}`}
+                      >
+                        {row.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
     </div>
+  </div>
   );
 };
 

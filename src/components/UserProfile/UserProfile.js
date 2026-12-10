@@ -244,7 +244,7 @@ const UserProfile = () => {
   return (
     <div className="userprofile-container">
       {/* Banner */}
-      <div className="userprofile-banner"></div>
+      {/* <div className="userprofile-banner"></div> */}
 
       <Container fluid className="px-5 py-3">
         <Card className="userprofile-card">
