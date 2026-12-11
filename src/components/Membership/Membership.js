@@ -1,104 +1,347 @@
-import React, { useState } from 'react';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import './Membership.css';
+import React, { useEffect, useMemo, useState } from "react";
+import "bootstrap/dist/css/bootstrap.min.css";
+import "./Membership.css";
+import { ADMIN_MEMBERSHIP_API, MEMBERSHIP_PAYMENT_API } from "../../api/api";
+import { toast } from "react-toastify";
+import { useNavigate } from "react-router-dom";
+
+const TIER_ORDER = {
+  basic: 1,
+  gold: 2,
+  diamond: 3,
+};
+
+const deriveTierKey = (planName) => {
+  const lower = String(planName || "").toLowerCase();
+  if (lower.includes("diamond")) return "diamond";
+  if (lower.includes("gold")) return "gold";
+  if (lower.includes("basic")) return "basic";
+  return lower.trim() || "basic";
+};
+
+const formatRupeeAmount = (numVal) => {
+  const num = Number(numVal);
+  if (Number.isNaN(num) || num === 0) return "Free";
+  const formatted = num.toLocaleString("en-IN", {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+  return `Rs. ${formatted}/-`;
+};
+
+const cleanBenefitText = (text) =>
+  String(text || "")
+    .replace(/^[✓✔—-]\s*/, "")
+    .trim();
 
 const Membership = () => {
-  const [billingCycle, setBillingCycle] = useState('yearly');
-
+  const navigate = useNavigate();
+  const [billingCycle, setBillingCycle] = useState("yearly");
   const [openFaqIndex, setOpenFaqIndex] = useState(0);
+  const [apiPlans, setApiPlans] = useState([]);
+  const [loadingPlans, setLoadingPlans] = useState(true);
+  const [plansError, setPlansError] = useState(null);
+  const [processingPlanId, setProcessingPlanId] = useState(null);
 
-  const plans = [
-    {
-      id: 'basic',
-      name: 'Annapurna Basic',
-      subtitle: 'For first-time buyers',
-      price: 'Free',
-      period: '',
-      popular: false,
-      buttonText: 'Join Free',
-      features: [
-        '5% off on your first order',
-        'Early access to Special Sale',
-        'Order tracking & purchase history',
-      ],
-    },
-    {
-      id: 'gold',
-      name: 'Annapurna Gold',
-      subtitle: 'For regular home kitchens',
-      price: billingCycle === 'yearly' ? 'Rs. 499/-' : 'Rs. 59/-',
-      period: billingCycle === 'yearly' ? '/year' : '/month',
-      popular: true,
-      buttonText: 'Become a Gold Member',
-      features: [
-        '10% off on all powders & masalas',
-        'Free delivery on orders above Rs. 299',
-        '1 free 100 gm sample pack every month',
-        'Priority customer support',
-      ],
-    },
-    {
-      id: 'diamond',
-      name: 'Annapurna Diamond',
-      subtitle: 'For families & bulk buyers',
-      price: billingCycle === 'yearly' ? 'Rs. 999/-' : 'Rs. 119/-',
-      period: billingCycle === 'yearly' ? '/year' : '/month',
-      popular: false,
-      buttonText: 'Go Diamond',
-      features: [
-        '15% off on every order',
-        'Free delivery on all orders',
-        'Monthly curated spice box',
-        'First access to new launches',
-        'Birthday & festival special offers',
-      ],
-    },
-  ];
+  useEffect(() => {
+    let isMounted = true;
 
-  const comparisonData = [
-    { benefit: 'Discount on orders', basic: '5% (first order)', gold: '10%', diamond: '15%' },
-    { benefit: 'Free delivery', basic: '—', gold: 'Above Rs. 299', diamond: 'All orders' },
-    { benefit: 'Monthly sample pack (100 gm)', basic: '—', gold: '✓', diamond: '✓' },
-    { benefit: 'Curated monthly spice box', basic: '—', gold: '—', diamond: '✓' },
-    { benefit: 'Early access to Special Sale', basic: '✓', gold: '✓', diamond: '✓' },
-    { benefit: 'First access to new launches', basic: '—', gold: '—', diamond: '✓' },
-    { benefit: 'Priority customer support', basic: '—', gold: '✓', diamond: '✓' },
-    { benefit: 'Birthday & festival offers', basic: '—', gold: '—', diamond: '✓' },
-    {
-      benefit: billingCycle === 'yearly' ? 'Price (yearly)' : 'Price (monthly)',
-      basic: 'Free',
-      gold: billingCycle === 'yearly' ? 'Rs. 499/-' : 'Rs. 59/-',
-      diamond: billingCycle === 'yearly' ? 'Rs. 999/-' : 'Rs. 119/-',
-      isPriceRow: true,
-    },
-  ];
+    const fetchPlans = async () => {
+      try {
+        setLoadingPlans(true);
+        setPlansError(null);
 
-  // FAQ data
+        const res = await fetch(ADMIN_MEMBERSHIP_API.GET_ALL_PLANS, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+          },
+        });
+
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || `HTTP ${res.status}`);
+        }
+
+        const activePlans = (json.data || [])
+          .filter((p) => String(p.status || "").toUpperCase() === "ACTIVE")
+          .map((p) => {
+            const tierKey = deriveTierKey(p.plan_name);
+            return {
+              dbId: p.id,
+              id: tierKey,
+              name: p.plan_name || "—",
+              subtitle: p.plan_description || "",
+              monthlyPriceNum: Number(p.monthly_price) || 0,
+              yearlyPriceNum: Number(p.yearly_price) || 0,
+              badgeText: p.badge_text ? String(p.badge_text).trim() : "",
+              buttonText: p.button_text
+                ? String(p.button_text).trim()
+                : "Select Plan",
+              yearlySavingsNum: Number(p.yearly_savings) || 0,
+              yearlyDiscountPct: Number(p.yearly_discount_percentage) || 0,
+              monthlyBenefits: (p.monthly_benefits || []).map((b) =>
+                cleanBenefitText(b.benefit_description),
+              ),
+              yearlyBenefits: (p.yearly_benefits || []).map((b) =>
+                cleanBenefitText(b.benefit_description),
+              ),
+            };
+          })
+          .sort((a, b) => (TIER_ORDER[a.id] || 99) - (TIER_ORDER[b.id] || 99));
+
+        if (isMounted) {
+          setApiPlans(activePlans);
+        }
+      } catch (err) {
+        console.error("Error fetching membership plans:", err);
+        if (isMounted) {
+          setPlansError(err.message || "Failed to load membership plans.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoadingPlans(false);
+        }
+      }
+    };
+
+    fetchPlans();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const handlePlanCheckout = async (plan) => {
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken") ||
+      "";
+    const userId = localStorage.getItem("userId");
+    const subscriptionType = billingCycle.toUpperCase(); // "MONTHLY" | "YEARLY"
+    const selectedPriceNum =
+      billingCycle === "yearly" ? plan.yearlyPriceNum : plan.monthlyPriceNum;
+
+    if (!token || !userId) {
+      sessionStorage.setItem(
+        "pendingMembershipSelection",
+        JSON.stringify({ planId: plan.dbId, subscriptionType }),
+      );
+      toast.info("Please sign in to choose a membership plan.");
+      navigate("/signin");
+      return;
+    }
+
+    if (selectedPriceNum === 0) {
+      toast.success(`${plan.name} selected!`);
+      navigate("/user-membership");
+      return;
+    }
+
+    try {
+      setProcessingPlanId(plan.dbId);
+
+      const res = await fetch(MEMBERSHIP_PAYMENT_API.CREATE_ORDER, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          plan_id: plan.dbId,
+          subscription_type: subscriptionType,
+        }),
+      });
+
+      const json = await res.json();
+      const orderData = json?.data;
+
+      if (
+        !res.ok ||
+        (json.statusCode &&
+          json.statusCode !== 200 &&
+          json.statusCode !== 201) ||
+        !orderData?.razorpay_order_id ||
+        !orderData?.razorpay_key_id
+      ) {
+        throw new Error(json.message || "Failed to create Razorpay order.");
+      }
+
+      if (!window.Razorpay) {
+        throw new Error("Razorpay checkout SDK is not loaded.");
+      }
+
+      const membershipInfo = orderData.membership || {};
+      const planLabel = membershipInfo.plan_name || plan.name;
+      const cycleLabel = (
+        membershipInfo.subscription_type || subscriptionType
+      ).toLowerCase();
+
+      const options = {
+        key: orderData.razorpay_key_id,
+        amount: orderData.amount,
+        currency: orderData.currency || "INR",
+        name: "Annapurna Farms",
+        description: `${planLabel} (${cycleLabel})`,
+        order_id: orderData.razorpay_order_id,
+        theme: {
+          color: "#15803d",
+        },
+        handler: async (paymentResponse) => {
+          try {
+            // Call your backend verification endpoint here if available:
+            // await fetch(MEMBERSHIP_PAYMENT_API.VERIFY_PAYMENT, { ... })
+            toast.success("Payment completed! Updating your membership...");
+            navigate("/user-membership");
+          } catch (verifyErr) {
+            console.error("Payment post-processing error:", verifyErr);
+            toast.error(verifyErr.message || "Payment verification failed.");
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            toast.info("Payment window closed.");
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", (failureResponse) => {
+        toast.error(
+          failureResponse?.error?.description ||
+            "Payment failed. Please try again.",
+        );
+      });
+      rzp.open();
+    } catch (err) {
+      console.error("Razorpay order creation error:", err);
+      toast.error(err.message || "Unable to initiate payment.");
+    } finally {
+      setProcessingPlanId(null);
+    }
+  };
+  const plans = useMemo(() => {
+    return apiPlans.map((plan) => {
+      const priceNum =
+        billingCycle === "yearly" ? plan.yearlyPriceNum : plan.monthlyPriceNum;
+      const isFree = priceNum === 0;
+
+      return {
+        ...plan,
+        price: formatRupeeAmount(priceNum),
+        period: isFree ? "" : billingCycle === "yearly" ? "/year" : "/month",
+        features:
+          billingCycle === "yearly"
+            ? plan.yearlyBenefits
+            : plan.monthlyBenefits,
+      };
+    });
+  }, [apiPlans, billingCycle]);
+
+  const yearlySaveBadgeText = useMemo(() => {
+    if (!apiPlans.length) return "Save 16%";
+    const maxPct = Math.max(...apiPlans.map((p) => p.yearlyDiscountPct || 0));
+    return maxPct > 0 ? `Save ${Math.round(maxPct)}%` : "Save 16%";
+  }, [apiPlans]);
+
+  const comparisonData = useMemo(() => {
+    const basicPlan = plans.find((p) => p.id === "basic");
+    const goldPlan = plans.find((p) => p.id === "gold");
+    const diamondPlan = plans.find((p) => p.id === "diamond");
+
+    return [
+      {
+        benefit: "Discount on orders",
+        basic: "5% (first order)",
+        gold: "10%",
+        diamond: "15%",
+      },
+      {
+        benefit: "Free delivery",
+        basic: "—",
+        gold: "Above Rs. 299",
+        diamond: "All orders",
+      },
+      {
+        benefit: "Monthly sample pack (100 gm)",
+        basic: "—",
+        gold: "✓",
+        diamond: "✓",
+      },
+      {
+        benefit: "Curated monthly spice box",
+        basic: "—",
+        gold: "—",
+        diamond: "✓",
+      },
+      {
+        benefit: "Early access to Special Sale",
+        basic: "✓",
+        gold: "✓",
+        diamond: "✓",
+      },
+      {
+        benefit: "First access to new launches",
+        basic: "—",
+        gold: "—",
+        diamond: "✓",
+      },
+      {
+        benefit: "Priority customer support",
+        basic: "—",
+        gold: "✓",
+        diamond: "✓",
+      },
+      {
+        benefit: "Birthday & festival offers",
+        basic: "—",
+        gold: "—",
+        diamond: "✓",
+      },
+      {
+        benefit:
+          billingCycle === "yearly" ? "Price (yearly)" : "Price (monthly)",
+        basic: basicPlan ? basicPlan.price : "Free",
+        gold: goldPlan
+          ? goldPlan.price
+          : billingCycle === "yearly"
+            ? "Rs. 499/-"
+            : "Rs. 59/-",
+        diamond: diamondPlan
+          ? diamondPlan.price
+          : billingCycle === "yearly"
+            ? "Rs. 999/-"
+            : "Rs. 119/-",
+        isPriceRow: true,
+      },
+    ];
+  }, [plans, billingCycle]);
+
   const faqs = [
     {
-      question: 'How do I become a member?',
+      question: "How do I become a member?",
       answer:
-        'Choose a plan on this page, sign in to your account and complete the payment. Your membership is active right away.',
+        "Choose a plan on this page, sign in to your account and complete the payment. Your membership is active right away.",
     },
     {
-      question: 'When do member discounts apply?',
+      question: "When do member discounts apply?",
       answer:
-        'Once signed in with an active membership, your eligible tier discount is automatically calculated and applied at checkout.',
+        "Once signed in with an active membership, your eligible tier discount is automatically calculated and applied at checkout.",
     },
     {
-      question: 'Can I cancel or change my plan?',
+      question: "Can I cancel or change my plan?",
       answer:
-        'Yes, you can upgrade, downgrade, or cancel your membership anytime from your Annapurna account settings without any cancellation fees.',
+        "Yes, you can upgrade, downgrade, or cancel your membership anytime from your Annapurna account settings without any cancellation fees.",
     },
     {
-      question: 'Do discounts work on Special Sale products?',
+      question: "Do discounts work on Special Sale products?",
       answer:
-        'Yes! Member discounts stack with our Special Sale offers, and Gold/diamond members also get early access before the sale goes live to the public.',
+        "Yes! Member discounts stack with our Special Sale offers, and Gold/diamond members also get early access before the sale goes live to the public.",
     },
     {
-      question: 'Where do you deliver the monthly spice box?',
+      question: "Where do you deliver the monthly spice box?",
       answer:
-        'We deliver monthly sample packs and curated spice boxes across all serviceable pin codes in India along with your regular orders or as a standalone dispatch.',
+        "We deliver monthly sample packs and curated spice boxes across all serviceable pin codes in India along with your regular orders or as a standalone dispatch.",
     },
   ];
 
@@ -113,7 +356,6 @@ const Membership = () => {
       ========================================================= */}
       <section className="hero-section py-4 py-md-5">
         <div className="container">
-
           <div className="row align-items-center g-4">
             {/* Left Content */}
             <div className="col-lg-6">
@@ -121,12 +363,13 @@ const Membership = () => {
                 Annapurna Membership
               </span>
               <h1 className="hero-title mb-3">
-                Pure spices, <span className="text-brand-green">bigger savings</span>
+                Pure spices,{" "}
+                <span className="text-brand-green">bigger savings</span>
               </h1>
               <p className="hero-subtitle mb-4">
-                Join the Annapurna family and save on herbal, floral, karam, masala
-                and vegetable powders every time you shop, with free delivery and a
-                monthly sample pack.
+                Join the Annapurna family and save on herbal, floral, karam,
+                masala and vegetable powders every time you shop, with free
+                delivery and a monthly sample pack.
               </p>
               <div className="d-flex flex-wrap gap-3">
                 <a href="#plans-section" className="btn btn-brand-solid">
@@ -226,77 +469,97 @@ const Membership = () => {
               Our <span className="text-brand-green">Membership</span>
             </h2>
             <p className="section-subheading mx-auto">
-              Join the Annapurna family and save on pure, natural powders every time
-              you shop.
+              Join the Annapurna family and save on pure, natural powders every
+              time you shop.
             </p>
 
             {/* Monthly / Yearly Billing Toggle */}
             <div className="billing-toggle-wrapper d-inline-flex align-items-center mt-2">
               <button
                 type="button"
-                className={`toggle-btn ${billingCycle === 'monthly' ? 'active' : ''}`}
-                onClick={() => setBillingCycle('monthly')}
+                className={`toggle-btn ${billingCycle === "monthly" ? "active" : ""}`}
+                onClick={() => setBillingCycle("monthly")}
               >
                 Monthly
               </button>
               <button
                 type="button"
-                className={`toggle-btn ${billingCycle === 'yearly' ? 'active' : ''}`}
-                onClick={() => setBillingCycle('yearly')}
+                className={`toggle-btn ${billingCycle === "yearly" ? "active" : ""}`}
+                onClick={() => setBillingCycle("yearly")}
               >
-                Yearly <span className="save-badge">Save 16%</span>
+                Yearly <span className="save-badge">{yearlySaveBadgeText}</span>
               </button>
             </div>
           </div>
 
+          {plansError && (
+            <div
+              className="alert alert-danger py-2 small text-center mb-4"
+              role="alert"
+            >
+              {plansError}
+            </div>
+          )}
+
           {/* 3 Plan Cards */}
-          <div className="row g-4 align-items-stretch mt-2">
-            {plans.map((plan) => (
-              <div key={plan.id} className="col-lg-4 col-md-6">
-                <div
-                  className={`plan-card h-100 d-flex flex-column ${
-                    plan.popular ? 'plan-card-popular' : ''
-                  }`}
-                >
-                  {plan.popular && (
-                    <div className="popular-ribbon">Most Popular</div>
-                  )}
-
-                  <div className="plan-header mb-3">
-                    <h4 className="plan-name mb-1">{plan.name}</h4>
-                    <p className="plan-subtitle mb-3">{plan.subtitle}</p>
-                    <div className="plan-price-box">
-                      <span className="mplan-price">{plan.price}</span>
-                      {plan.period && (
-                        <span className="plan-period"> {plan.period}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <ul className="plan-features list-unstyled mb-4 flex-grow-1">
-                    {plan.features.map((feature, idx) => (
-                      <li key={idx} className="d-flex align-items-start mb-2">
-                        <span className="check-icon me-2">✓</span>
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  <button
-                    type="button"
-                    className={`btn w-100 plan-cta-btn ${
-                      plan.popular ? 'btn-brand-solid' : 'btn-brand-outline'
+          {loadingPlans ? (
+            <div className="text-center py-5 text-muted">
+              Loading membership plans...
+            </div>
+          ) : (
+            <div className="row g-4 align-items-stretch mt-2">
+              {plans.map((plan) => (
+                <div key={plan.dbId || plan.id} className="col-lg-4 col-md-6">
+                  <div
+                    className={`plan-card h-100 d-flex flex-column ${
+                      plan.badgeText ? "plan-card-popular" : ""
                     }`}
                   >
-                    {plan.buttonText}
-                  </button>
+                    {plan.badgeText && (
+                      <div className="popular-ribbon">{plan.badgeText}</div>
+                    )}
+
+                    <div className="plan-header mb-3">
+                      <h4 className="plan-name mb-1">{plan.name}</h4>
+                      <p className="plan-subtitle mb-3">{plan.subtitle}</p>
+                      <div className="plan-price-box">
+                        <span className="mplan-price">{plan.price}</span>
+                        {plan.period && (
+                          <span className="plan-period"> {plan.period}</span>
+                        )}
+                      </div>
+                    </div>
+
+                    <ul className="plan-features list-unstyled mb-4 flex-grow-1">
+                      {plan.features.map((feature, idx) => (
+                        <li key={idx} className="d-flex align-items-start mb-2">
+                          <span className="check-icon me-2">✓</span>
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <button
+                      type="button"
+                      disabled={processingPlanId === plan.dbId}
+                      onClick={() => handlePlanCheckout(plan)}
+                      className={`btn w-100 plan-cta-btn ${
+                        plan.badgeText ? "btn-brand-solid" : "btn-brand-outline"
+                      }`}
+                    >
+                      {processingPlanId === plan.dbId
+                        ? "Processing..."
+                        : plan.buttonText}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           <p className="text-center footer-note mt-4 mb-0">
-            Cancel anytime. Member discounts apply automatically at checkout once you’re signed in.
+            Cancel anytime. Member discounts apply automatically at checkout
+            once you’re signed in.
           </p>
         </div>
       </section>
@@ -324,31 +587,46 @@ const Membership = () => {
               </thead>
               <tbody>
                 {comparisonData.map((row, idx) => (
-                  <tr key={idx} className={row.isPriceRow ? 'price-summary-row' : ''}>
+                  <tr
+                    key={idx}
+                    className={row.isPriceRow ? "price-summary-row" : ""}
+                  >
                     <td className="text-start benefit-label">{row.benefit}</td>
                     <td className="text-center">
-                      {row.basic === '✓' ? (
+                      {row.basic === "✓" ? (
                         <span className="table-check">✓</span>
                       ) : (
-                        <span className={row.isPriceRow ? 'text-brand-green fw-bold' : ''}>
+                        <span
+                          className={
+                            row.isPriceRow ? "text-brand-green fw-bold" : ""
+                          }
+                        >
                           {row.basic}
                         </span>
                       )}
                     </td>
                     <td className="text-center gold-col-cell">
-                      {row.gold === '✓' ? (
+                      {row.gold === "✓" ? (
                         <span className="table-check">✓</span>
                       ) : (
-                        <span className={row.isPriceRow ? 'text-brand-green fw-bold' : ''}>
+                        <span
+                          className={
+                            row.isPriceRow ? "text-brand-green fw-bold" : ""
+                          }
+                        >
                           {row.gold}
                         </span>
                       )}
                     </td>
                     <td className="text-center">
-                      {row.diamond === '✓' ? (
+                      {row.diamond === "✓" ? (
                         <span className="table-check">✓</span>
                       ) : (
-                        <span className={row.isPriceRow ? 'text-brand-green fw-bold' : ''}>
+                        <span
+                          className={
+                            row.isPriceRow ? "text-brand-green fw-bold" : ""
+                          }
+                        >
                           {row.diamond}
                         </span>
                       )}
@@ -380,7 +658,7 @@ const Membership = () => {
                   return (
                     <div
                       key={index}
-                      className={`faq-item ${isOpen ? 'faq-item-open' : ''}`}
+                      className={`faq-item ${isOpen ? "faq-item-open" : ""}`}
                     >
                       <button
                         type="button"
@@ -390,7 +668,7 @@ const Membership = () => {
                       >
                         <span>{faq.question}</span>
                         <span className="faq-toggle-icon">
-                          {isOpen ? '−' : '+'}
+                          {isOpen ? "−" : "+"}
                         </span>
                       </button>
                       {isOpen && (
@@ -416,7 +694,8 @@ const Membership = () => {
             <div>
               <h4 className="cta-title mb-1">Ready to save on every order?</h4>
               <p className="cta-subtitle mb-0">
-                Join free today or upgrade to Gold for 10% off and free delivery.
+                Join free today or upgrade to Gold for 10% off and free
+                delivery.
               </p>
             </div>
             <div>

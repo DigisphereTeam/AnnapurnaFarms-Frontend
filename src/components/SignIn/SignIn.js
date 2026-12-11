@@ -29,7 +29,9 @@ const SignIn = () => {
 
   useEffect(() => {
     const userId = localStorage.getItem("userId");
-    if (userId) {
+    const token =
+      localStorage.getItem("token") || localStorage.getItem("accessToken");
+    if (userId && token) {
       navigate("/");
     }
   }, [navigate]);
@@ -64,6 +66,9 @@ const SignIn = () => {
         toast.success(data.message);
 
         localStorage.setItem("userId", data.user.user_id);
+        if (data.user.token) {
+          localStorage.setItem("token", data.user.token);
+        }
 
         navigate("/");
       } else {

@@ -68,7 +68,7 @@ export const CART_API = {
 
 //orders
 export const ORDERS_API = {
-  ADD_ORDER: `${BASE_URL}/order/addorder`,
+  ADD_ORDER: `${BASE_URL}/order/create-order`,
   GET_ORDER_DETAILS_BY_USER: `${BASE_URL}/order/getorderdetailssuserbyid`,
   GET_ORDERS: `${BASE_URL}/order/getOrders`,
   GET_ORDER_PRODUCTS: `${BASE_URL}/order/getorderproducts`,
@@ -134,4 +134,13 @@ export const ADMIN_MEMBERSHIP_API = {
       : `${BASE_URL}/user-memberships`,
   GET_MEMBERSHIP_DETAILS: (memberId) =>
   `${BASE_URL}/user-memberships/${encodeURIComponent(memberId)}/membership-details`,    
+};
+
+//User Membership API
+export const User_MEMBERSHIP_API = {
+  GET_MY_MEMBERSHIP: () => `${BASE_URL}/user-memberships/my-membership`,
+}
+export const MEMBERSHIP_PAYMENT_API = {
+  CREATE_ORDER: `${BASE_URL}/membership-payments/create-order`,
+  // VERIFY_PAYMENT: `${BASE_URL}/membership-payments/verify`, 
 };

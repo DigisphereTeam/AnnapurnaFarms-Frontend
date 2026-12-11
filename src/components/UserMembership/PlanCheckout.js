@@ -38,23 +38,6 @@ const DEFAULT_STATE = {
   activeUntil: "15 Mar 2027",
 };
 
-const PAYMENT_METHODS = [
-  {
-    id: "upi",
-    title: "UPI",
-    subtitle: "Google Pay, PhonePe, Paytm",
-  },
-  {
-    id: "card",
-    title: "Debit / Credit card",
-    subtitle: "Visa, Mastercard, RuPay",
-  },
-  {
-    id: "netbanking",
-    title: "Net banking",
-    subtitle: "All major banks",
-  },
-];
 
 const PlanCheckout = () => {
   const navigate = useNavigate();
@@ -203,7 +186,7 @@ const PlanCheckout = () => {
         {/* Main 2-Column Content */}
         <form onSubmit={handleConfirmPayment}>
           <div className="row g-4 align-items-start">
-            {/* Left Column: Summary + Payment Method */}
+            {/* Left Column: Summary */}
             <div className="col-12 col-md-8">
               <div className="d-flex flex-column gap-4">
                 {/* Plan Switch Summary Card */}
@@ -254,41 +237,6 @@ const PlanCheckout = () => {
                         </li>
                       ))}
                     </ul>
-                  </div>
-                </section>
-
-                {/* Payment Method Card */}
-                <section className="checkout-card">
-                  <h2 className="checkout-subheading mb-3">Payment method</h2>
-
-                  <div className="d-flex flex-column gap-2">
-                    {PAYMENT_METHODS.map((method) => {
-                      const isSelected = selectedPayment === method.id;
-                      return (
-                        <label
-                          key={method.id}
-                          className={`payment-option-card ${
-                            isSelected ? "is-selected" : ""
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="paymentMethod"
-                            value={method.id}
-                            checked={isSelected}
-                            onChange={() => setSelectedPayment(method.id)}
-                            className="payment-radio-input"
-                          />
-                          <span className="payment-radio-custom" />
-                          <span className="payment-option-title">
-                            {method.title}
-                          </span>
-                          <span className="payment-option-sub">
-                            {method.subtitle}
-                          </span>
-                        </label>
-                      );
-                    })}
                   </div>
                 </section>
               </div>

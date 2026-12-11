@@ -1,139 +1,211 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./UserMembership.css";
 import { toast } from "react-toastify";
+import { User_MEMBERSHIP_API } from "../../api/api";
 
 const ITEMS_PER_PAGE = 5;
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
-const UserMembership = ({
-  membershipData = {
-    planName: "Annapurna Gold",
-    tierShortName: "Gold",
-    price: 499,
-    billingCycle: "Yearly",
-    memberSince: "15 Mar 2026",
-    renewsOn: "15 Mar 2027",
-    daysUsed: 261,
-    totalDays: 365,
-    daysLeft: 104,
-    totalSaved: 620,
-    benefits: [
-      { title: "10% off", subtitle: "on every order" },
-      { title: "Free delivery", subtitle: "on orders above ₹499" },
-      { title: "Early access", subtitle: "to new launches" },
-    ],
-    upgradeOffer: {
-      headline: "Get 15% off with Diamond",
-      subtext: "Your unused Gold days are credited. Pay only ₹857 today.",
-    },
-    billingHistory: [
-      {
-        id: "inv-007",
-        date: "15 Mar 2026",
-        plan: "Gold · Yearly",
-        amount: 499,
-        status: "Paid",
-        validTill: "15 Mar 2027",
-      },
-      {
-        id: "inv-006",
-        date: "15 Mar 2025",
-        plan: "Gold · Yearly",
-        amount: 499,
-        status: "Paid",
-        validTill: "15 Mar 2026",
-      },
-      {
-        id: "inv-005",
-        date: "15 Feb 2025",
-        plan: "Gold · Monthly",
-        amount: 59,
-        status: "Paid",
-        validTill: "15 Mar 2025",
-      },
-      {
-        id: "inv-004",
-        date: "15 Jan 2025",
-        plan: "Gold · Monthly",
-        amount: 59,
-        status: "Paid",
-        validTill: "15 Feb 2025",
-      },
-      {
-        id: "inv-003",
-        date: "15 Dec 2024",
-        plan: "Gold · Monthly",
-        amount: 59,
-        status: "Paid",
-        validTill: "15 Jan 2025",
-      },
-      {
-        id: "inv-002",
-        date: "15 Nov 2024",
-        plan: "Gold · Monthly",
-        amount: 59,
-        status: "Paid",
-        validTill: "15 Dec 2024",
-      },
-      {
-        id: "inv-001",
-        date: "15 Oct 2024",
-        plan: "Gold · Monthly",
-        amount: 59,
-        status: "Paid",
-        validTill: "15 Nov 2024",
-      },
-    ],
-  },
-}) => {
+const formatDate = (isoString) => {
+  if (!isoString) return "—";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  return date.toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+};
+
+const formatCycle = (cycle) => {
+  if (!cycle) return "—";
+  const lower = String(cycle).toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+};
+
+const formatStatus = (status) => {
+  if (!status) return "—";
+  const lower = String(status).toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+};
+
+const UserMembership = () => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isMembershipCancelled, setIsMembershipCancelled] = useState(false);
+  const [membershipData, setMembershipData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  const progressPercentage = Math.min(
-    100,
-    Math.max(
-      0,
-      Math.round((membershipData.daysUsed / membershipData.totalDays) * 100)
-    )
-  );
+  useEffect(() => {
+    let isMounted = true;
 
-  // Pagination logic (5 items per page)
-  const totalTransactions = membershipData.billingHistory.length;
+    const fetchMyMembership = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const token =
+          localStorage.getItem("accessToken") ||
+          localStorage.getItem("token") ||
+          "";
+
+        const res = await fetch(User_MEMBERSHIP_API.GET_MY_MEMBERSHIP(), {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+        });
+
+        const json = await res.json();
+
+        if (!res.ok || !json.success || !json.data) {
+          throw new Error(json.message || `HTTP ${res.status}`);
+        }
+
+        const {
+          current_membership: current = {},
+          payment_history: payments = [],
+        } = json.data;
+
+        const startDateObj = current.start_date
+          ? new Date(current.start_date)
+          : null;
+        const expiryDateObj = current.expiry_date
+          ? new Date(current.expiry_date)
+          : null;
+        const now = new Date();
+
+        const totalDays =
+          startDateObj &&
+          expiryDateObj &&
+          !Number.isNaN(startDateObj.getTime()) &&
+          !Number.isNaN(expiryDateObj.getTime())
+            ? Math.max(
+                1,
+                Math.round((expiryDateObj - startDateObj) / MS_PER_DAY),
+              )
+            : 1;
+
+        const daysUsed =
+          startDateObj && !Number.isNaN(startDateObj.getTime())
+            ? Math.min(
+                totalDays,
+                Math.max(0, Math.round((now - startDateObj) / MS_PER_DAY)),
+              )
+            : 0;
+
+        const daysLeft =
+          expiryDateObj && !Number.isNaN(expiryDateObj.getTime())
+            ? Math.max(0, Math.round((expiryDateObj - now) / MS_PER_DAY))
+            : 0;
+
+        const planName = current.plan_name || "—";
+        const tierShortName =
+          planName.replace(/^Annapurna\s+/i, "") || planName;
+
+        const mappedBenefits = Array.isArray(current.benefits)
+          ? current.benefits.map((b) => ({
+              title: b.benefit_value || "",
+              subtitle: b.benefit_description || "",
+            }))
+          : [];
+
+        const mappedBillingHistory = Array.isArray(payments)
+          ? payments.map((p) => {
+              const planLabel = p.plan_name || "—";
+              const cycleLabel = formatCycle(p.subscription_type);
+              return {
+                id: p.payment_id,
+                date: formatDate(p.paid_at || p.created_at),
+                plan:
+                  cycleLabel !== "—"
+                    ? `${planLabel} · ${cycleLabel}`
+                    : planLabel,
+                amount: p.amount ?? "—",
+                method: p.payment_method || "—",
+                status: formatStatus(p.payment_status),
+                validTill: formatDate(p.membership_expiry_date),
+              };
+            })
+          : [];
+
+        if (isMounted) {
+          setMembershipData({
+            planName,
+            tierShortName,
+            status: formatStatus(current.status),
+            price: current.amount_paid ?? "—",
+            billingCycle: formatCycle(current.subscription_type),
+            memberSince: formatDate(current.start_date),
+            renewsOn: formatDate(current.expiry_date),
+            daysUsed,
+            totalDays,
+            daysLeft,
+            benefits: mappedBenefits,
+            billingHistory: mappedBillingHistory,
+          });
+          setCurrentPage(1);
+        }
+      } catch (err) {
+        console.error("Error fetching my membership:", err);
+        if (isMounted) {
+          setError(err.message || "Failed to load membership details.");
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchMyMembership();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const billingHistory = membershipData?.billingHistory || [];
+  const totalTransactions = billingHistory.length;
   const totalPages = Math.max(1, Math.ceil(totalTransactions / ITEMS_PER_PAGE));
+
+  useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
+
+  const progressPercentage = membershipData
+    ? Math.min(
+        100,
+        Math.max(
+          0,
+          Math.round(
+            (membershipData.daysUsed / membershipData.totalDays) * 100,
+          ),
+        ),
+      )
+    : 0;
+
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const currentTransactions = membershipData.billingHistory.slice(
+  const currentTransactions = billingHistory.slice(
     startIndex,
-    startIndex + ITEMS_PER_PAGE
+    startIndex + ITEMS_PER_PAGE,
   );
-
-  const handleGoToChangePlan = () => {
-    navigate("/user-membership/change-plan");
-  };
-
-  const handleOpenCancelDialog = () => {
-    setIsCancelModalOpen(true);
-  };
 
   const handleCloseCancelDialog = () => {
     setIsCancelModalOpen(false);
-    toast.success("You are continued your membership")
+    toast.success("You are continued your membership");
   };
 
   const handleConfirmCancelMembership = () => {
     setIsMembershipCancelled(true);
-    toast.success('Membership cancelled successfully');
+    toast.success("Membership cancelled successfully");
     setIsCancelModalOpen(false);
-    // TODO: Connect cancel membership API call here
-  };
-
-  const handlePrevPage = () => {
-    setCurrentPage((prev) => Math.max(1, prev - 1));
-  };
-
-  const handleNextPage = () => {
-    setCurrentPage((prev) => Math.min(totalPages, prev + 1));
   };
 
   return (
@@ -145,227 +217,247 @@ const UserMembership = ({
           </div>
         </div>
 
-        {isMembershipCancelled && (
-          <div className="row">
-            <div className="col-12">
-              <div className="cancel-status-banner" role="status">
-                Your {membershipData.planName} cancellation is confirmed. Your
-                benefits remain active until{" "}
-                <strong>{membershipData.renewsOn}</strong>.
-              </div>
-            </div>
+        {error && (
+          <div className="alert alert-danger py-2 small mb-3" role="alert">
+            {error}
           </div>
         )}
 
-        {/* 1. Active Plan Hero Card */}
-        <section className="plan-hero-card">
-          <div className="row align-items-start g-3">
-            <div className="col-12 col-sm-8 col-md-9">
-              <span className="current-plan-badge">CURRENT PLAN</span>
-              <h2 className="plan-name">{membershipData.planName}</h2>
-              <p className="plan-price mb-0">
-                ₹{membershipData.price} / year · {membershipData.billingCycle}{" "}
-                billing
-              </p>
-            </div>
-
-            <div className="col-12 col-sm-4 col-md-3 d-flex justify-content-sm-end">
-              <button
-                type="button"
-                className="btn btn-change-plan"
-                onClick={handleGoToChangePlan}
-              >
-                Change plan
-              </button>
-            </div>
+        {loading ? (
+          <div className="membership-card text-center py-5 text-muted">
+            Loading membership details...
           </div>
-
-          <div className="row g-3 plan-meta-row">
-            <div className="col-6 col-sm-4 col-md-3">
-              <div className="plan-meta-item">
-                <span className="meta-label">Member since</span>
-                <span className="meta-value">{membershipData.memberSince}</span>
-              </div>
-            </div>
-
-            <div className="col-6 col-sm-4 col-md-3">
-              <div className="plan-meta-item">
-                <span className="meta-label">Renews on</span>
-                <span className="meta-value">{membershipData.renewsOn}</span>
-              </div>
-            </div>
+        ) : !membershipData ? (
+          <div className="membership-card text-center py-5 text-muted">
+            No membership details found.
           </div>
-
-          <div className="row mt-4">
-            <div className="col-12">
-              <div className="progress-labels">
-                <span>Plan period used</span>
-                <span>{membershipData.daysLeft} days left</span>
-              </div>
-              <div className="progress-track">
-                <div
-                  className="progress-fill"
-                  style={{ width: `${progressPercentage}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. Benefits Card */}
-        <section className="membership-card">
-          <div className="row align-items-center g-2 mb-3">
-            <div className="col-12 col-sm-6 col-md-7">
-              <h3 className="card-heading mb-0">
-                Your {membershipData.tierShortName} benefits
-              </h3>
-            </div>
-            <div className="col-12 col-sm-6 col-md-5 text-sm-end">
-              <p className="savings-text mb-0">
-                You&apos;ve saved{" "}
-                <span className="savings-amount">
-                  ₹{membershipData.totalSaved}
-                </span>{" "}
-                this year
-              </p>
-            </div>
-          </div>
-
-          <div className="row g-3">
-            {membershipData.benefits.map((benefit, index) => (
-              <div key={index} className="col-12 col-sm-6 col-md-4">
-                <div className="benefit-box h-100">
-                  <div className="benefit-title">{benefit.title}</div>
-                  <div className="benefit-subtitle">{benefit.subtitle}</div>
+        ) : (
+          <>
+            {isMembershipCancelled && (
+              <div className="row">
+                <div className="col-12">
+                  <div className="cancel-status-banner" role="status">
+                    Your {membershipData.planName} cancellation is confirmed.
+                    Your benefits remain active until{" "}
+                    <strong>{membershipData.renewsOn}</strong>.
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
-        </section>
+            )}
 
-        {/* 3. Upgrade Promo Banner */}
-        <section className="upgrade-banner-card">
-          <div className="row align-items-center g-3">
-            <div className="col-12 col-sm-7 col-md-8">
-              <h4 className="upgrade-title">
-                {membershipData.upgradeOffer.headline}
-              </h4>
-              <p className="upgrade-subtext mb-0">
-                {membershipData.upgradeOffer.subtext}
-              </p>
-            </div>
+            {/* 1. Active Plan Hero Card */}
+            <section className="plan-hero-card">
+              <div className="row align-items-start g-3">
+                <div className="col-12 col-sm-8 col-md-9">
+                  <span className="current-plan-badge">
+                    {membershipData.status.toUpperCase()}
+                  </span>
+                  <h2 className="plan-name">{membershipData.planName}</h2>
+                </div>
 
-            <div className="col-12 col-sm-5 col-md-4 d-flex justify-content-sm-end">
-              <button
-                type="button"
-                className="btn btn-compare-plans"
-                onClick={handleGoToChangePlan}
-              >
-                Compare plans <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          </div>
-        </section>
+                <div className="col-12 col-sm-4 col-md-3 d-flex justify-content-sm-end">
+                  <button
+                    type="button"
+                    className="btn btn-change-plan"
+                    onClick={() => navigate("/user-membership/change-plan")}
+                  >
+                    Change plan
+                  </button>
+                </div>
+              </div>
 
-        {/* 4. Billing History Table Card */}
-        <section className="membership-card">
-          <div className="row align-items-center g-2 mb-3">
-            <div className="col-12 col-sm-6">
-              <h3 className="card-heading mb-0">Billing history</h3>
-            </div>
-            <div className="col-12 col-sm-6 text-sm-end">
-              <span className="billing-count-text">
-                Showing {startIndex + 1}–
-                {Math.min(startIndex + ITEMS_PER_PAGE, totalTransactions)} of{" "}
-                {totalTransactions}
-              </span>
-            </div>
-          </div>
+              <div className="row g-3 plan-meta-row">
+                <div className="col-6 col-sm-4 col-md-3">
+                  <div className="plan-meta-item">
+                    <span className="meta-label">Plan start date</span>
+                    <span className="meta-value">
+                      {membershipData.memberSince}
+                    </span>
+                  </div>
+                </div>
 
-          <div className="table-responsive billing-table-wrapper">
-            <table className="table billing-table mb-0 align-middle">
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Plan</th>
-                  <th scope="col">Amount</th>
-                  <th scope="col">Status</th>
-                  <th scope="col" className="text-end">
-                    Plan valid till
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentTransactions.length > 0 ? (
-                  currentTransactions.map((item) => (
-                    <tr key={item.id}>
-                      <td>{item.date}</td>
-                      <td>{item.plan}</td>
-                      <td>₹{item.amount}</td>
-                      <td>
-                        <span className="status-badge-paid">{item.status}</span>
-                      </td>
-                      <td className="text-end">{item.validTill}</td>
-                    </tr>
+                <div className="col-6 col-sm-4 col-md-3">
+                  <div className="plan-meta-item">
+                    <span className="meta-label">Plan expiry date</span>
+                    <span className="meta-value">{membershipData.renewsOn}</span>
+                  </div>
+                </div>
+
+                <div className="col-6 col-sm-4 col-md-3">
+                  <div className="plan-meta-item">
+                    <span className="meta-label">Price</span>
+                    <span className="meta-value">₹{membershipData.price}</span>
+                  </div>
+                </div>
+
+                <div className="col-6 col-sm-4 col-md-3">
+                  <div className="plan-meta-item">
+                    <span className="meta-label">Subscription type</span>
+                    <span className="meta-value">
+                      {membershipData.billingCycle}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="row mt-4">
+                <div className="col-12">
+                  <div className="progress-labels">
+                    <span>Plan period used</span>
+                    <span>{membershipData.daysLeft} days left</span>
+                  </div>
+                  <div className="progress-track">
+                    <div
+                      className="progress-fill"
+                      style={{ width: `${progressPercentage}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            {/* 2. Benefits Card */}
+            <section className="membership-card">
+              <div className="row align-items-center g-2 mb-3">
+                <div className="col-12">
+                  <h3 className="card-heading mb-0">
+                    Your {membershipData.tierShortName} benefits
+                  </h3>
+                </div>
+              </div>
+
+              <div className="row g-3">
+                {membershipData.benefits.length > 0 ? (
+                  membershipData.benefits.map((benefit, index) => (
+                    <div key={index} className="col-12 col-sm-6 col-md-4">
+                      <div className="benefit-box">
+                        {benefit.title && (
+                          <div className="benefit-title">{benefit.title}</div>
+                        )}
+                        <div className="benefit-subtitle">
+                          {benefit.subtitle}
+                        </div>
+                      </div>
+                    </div>
                   ))
                 ) : (
-                  <tr>
-                    <td colSpan="5" className="text-center text-muted py-4">
-                      No transactions found.
-                    </td>
-                  </tr>
+                  <div className="col-12 text-muted">
+                    No benefits listed for this plan.
+                  </div>
                 )}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            </section>
 
-          {/* Simple Pagination */}
-          {totalTransactions > ITEMS_PER_PAGE && (
-            <div className="row align-items-center g-2 pagination-bar">
-              <div className="col-12 col-sm-6">
-                <span className="pagination-info">
-                  Page {currentPage} of {totalPages}
+            {/* 3. Billing History Table Card */}
+            <section className="membership-card">
+              <div className="row align-items-center g-2 mb-3">
+                <div className="col-12 col-sm-6">
+                  <h3 className="card-heading mb-0">Billing history</h3>
+                </div>
+                <div className="col-12 col-sm-6 text-sm-end">
+                  <span className="billing-count-text">
+                    Showing {totalTransactions === 0 ? 0 : startIndex + 1}–
+                    {Math.min(startIndex + ITEMS_PER_PAGE, totalTransactions)}{" "}
+                    of {totalTransactions}
+                  </span>
+                </div>
+              </div>
+
+              <div className="table-responsive billing-table-wrapper">
+                <table className="table billing-table mb-0 align-middle">
+                  <thead>
+                    <tr>
+                      <th scope="col">Date</th>
+                      <th scope="col">Plan</th>
+                      <th scope="col">Amount</th>
+                      <th scope="col">Method</th>
+                      <th scope="col">Status</th>
+                      <th scope="col" className="text-end">
+                        Plan valid till
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentTransactions.length > 0 ? (
+                      currentTransactions.map((item) => (
+                        <tr key={item.id}>
+                          <td>{item.date}</td>
+                          <td>{item.plan}</td>
+                          <td>₹{item.amount}</td>
+                          <td>{item.method}</td>
+                          <td>
+                            <span className="status-badge-paid">
+                              {item.status}
+                            </span>
+                          </td>
+                          <td className="text-end">{item.validTill}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan="6" className="text-center text-muted py-4">
+                          No transactions found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {totalTransactions > ITEMS_PER_PAGE && (
+                <div className="row align-items-center g-2 pagination-bar">
+                  <div className="col-12 col-sm-6">
+                    <span className="pagination-info">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                  </div>
+                  <div className="col-12 col-sm-6 d-flex justify-content-sm-end gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-page"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.max(1, prev - 1))
+                      }
+                      disabled={currentPage === 1}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-page"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                      }
+                      disabled={currentPage === totalPages}
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* 4. Footer Cancel Link */}
+            <footer className="row membership-footer">
+              <div className="col-12">
+                <span>
+                  Don&apos;t need {membershipData.tierShortName} anymore?{" "}
                 </span>
-              </div>
-              <div className="col-12 col-sm-6 d-flex justify-content-sm-end gap-2">
                 <button
                   type="button"
-                  className="btn btn-sm btn-page"
-                  onClick={handlePrevPage}
-                  disabled={currentPage === 1}
+                  className="btn btn-link btn-cancel-membership p-0 align-baseline"
+                  onClick={() => setIsCancelModalOpen(true)}
                 >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-sm btn-page"
-                  onClick={handleNextPage}
-                  disabled={currentPage === totalPages}
-                >
-                  Next
+                  Cancel membership
                 </button>
               </div>
-            </div>
-          )}
-        </section>
-
-        {/* 5. Footer Cancel Link */}
-        <footer className="row membership-footer">
-          <div className="col-12">
-            <span>Don&apos;t need {membershipData.tierShortName} anymore? </span>
-            <button
-              type="button"
-              className="btn btn-link btn-cancel-membership p-0 align-baseline"
-              onClick={handleOpenCancelDialog}
-            >
-              Cancel membership
-            </button>
-          </div>
-        </footer>
+            </footer>
+          </>
+        )}
       </div>
 
-      {/* Simple Cancel Membership Dialog Box */}
-      {isCancelModalOpen && (
+      {/* Cancel Membership Dialog */}
+      {isCancelModalOpen && membershipData && (
         <div
           className="cancel-dialog-backdrop"
           role="dialog"

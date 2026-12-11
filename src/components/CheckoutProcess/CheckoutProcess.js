@@ -32,7 +32,7 @@ const CheckoutProcess = () => {
   const [deleteId, setDeleteId] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const DELIVERY_CHARGES = 50;
+  const DELIVERY_CHARGES = 0;
   const userId = localStorage.getItem("userId");
 
   // New address form open -> order uses the form. Otherwise a saved address must be selected.
@@ -263,6 +263,21 @@ const CheckoutProcess = () => {
 
     if (isOrderDisabled) return;
 
+    const token =
+      localStorage.getItem("token") ||
+      localStorage.getItem("accessToken") ||
+      "";
+
+    if (!token || !userId) {
+      toast.info("Please sign in to place an order.");
+      return;
+    }
+
+    if (cartItems.length === 0) {
+      toast.error("Your cart is empty");
+      return;
+    }
+
     let deliveryData;
     if (showForm) {
       if (!validateForm(formData)) {
@@ -295,28 +310,89 @@ const CheckoutProcess = () => {
 
     setIsPlacingOrder(true);
     try {
+      if (!window.Razorpay) {
+        throw new Error("Razorpay checkout SDK is not loaded.");
+      }
+
       const response = await fetch(ORDERS_API.ADD_ORDER, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify(orderPayload),
       });
       const data = await response.json();
 
-      if (response.ok && data.statusCode === 200) {
-        if (showForm) {
-          closeNewForm();
-          await fetchAddresses(true);
-        }
-        toast.success(data.message);
-        setCartItems([]);
-        setTotalAmount(0);
-      } else {
-        toast.error(data.message);
+      if (
+        !response.ok ||
+        (data.statusCode && data.statusCode !== 200 && data.statusCode !== 201)
+      ) {
+        throw new Error(data.message || "Failed to create order");
       }
+
+      const paymentData = data?.data?.payment || data?.payment || data?.data || data;
+      const razorpayOrderId = paymentData?.razorpay_order_id;
+      const razorpayKeyId = paymentData?.razorpay_key_id;
+
+      if (!razorpayOrderId || !razorpayKeyId) {
+        throw new Error("Missing Razorpay order details from server.");
+      }
+
+      const options = {
+        key: razorpayKeyId,
+        amount:
+          paymentData?.amount ??
+          Math.round((totalAmount + DELIVERY_CHARGES) * 100),
+        currency: paymentData?.currency || "INR",
+        name: "Annapurna Farms",
+        description: "Order Payment",
+        order_id: razorpayOrderId,
+        prefill: {
+          name: `${deliveryData.firstName} ${deliveryData.lastName}`.trim(),
+          contact: deliveryData.phone,
+        },
+        theme: {
+          color: "#15803d",
+        },
+        handler: async (paymentResponse) => {
+          try {
+            // paymentResponse = { razorpay_payment_id, razorpay_order_id, razorpay_signature }
+            if (showForm) {
+              closeNewForm();
+              await fetchAddresses(true);
+            }
+
+            setCartItems([]);
+            setTotalAmount(0);
+            toast.success(data.message || "Payment successful! Order placed.");
+          } catch (err) {
+            console.error("Post-payment error:", err);
+            toast.error(err.message || "Error completing order.");
+          } finally {
+            setIsPlacingOrder(false);
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            setIsPlacingOrder(false);
+            toast.info("Payment window closed.");
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on("payment.failed", (failureResponse) => {
+        setIsPlacingOrder(false);
+        toast.error(
+          failureResponse?.error?.description ||
+            "Payment failed. Please try again.",
+        );
+      });
+      rzp.open();
     } catch (error) {
       console.error("Order submission error:", error);
-      toast.error("Something went wrong while placing the order");
-    } finally {
+      toast.error(error.message || "Something went wrong while placing the order");
       setIsPlacingOrder(false);
     }
   };
