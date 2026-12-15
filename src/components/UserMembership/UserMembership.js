@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./UserMembership.css";
 import { toast } from "react-toastify";
@@ -33,8 +33,8 @@ const formatStatus = (status) => {
 const UserMembership = () => {
   const navigate = useNavigate();
   const [currentPage, setCurrentPage] = useState(1);
-  const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
-  const [isMembershipCancelled, setIsMembershipCancelled] = useState(false);
+  // const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  // const [isMembershipCancelled, setIsMembershipCancelled] = useState(false);
   const [membershipData, setMembershipData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -66,10 +66,16 @@ const UserMembership = () => {
           throw new Error(json.message || `HTTP ${res.status}`);
         }
 
-        const {
-          current_membership: current = {},
-          payment_history: payments = [],
-        } = json.data;
+        const current = json.data.current_membership;
+        const payments = json.data.payment_history || [];
+
+        if (!current) {
+          if (isMounted) {
+            setMembershipData(null);
+            setCurrentPage(1);
+          }
+          return;
+        }
 
         const startDateObj = current.start_date
           ? new Date(current.start_date)
@@ -197,16 +203,16 @@ const UserMembership = () => {
     startIndex + ITEMS_PER_PAGE,
   );
 
-  const handleCloseCancelDialog = () => {
-    setIsCancelModalOpen(false);
-    toast.success("You are continued your membership");
-  };
+  // const handleCloseCancelDialog = () => {
+  //   setIsCancelModalOpen(false);
+  //   toast.success("You are continued your membership");
+  // };
 
-  const handleConfirmCancelMembership = () => {
-    setIsMembershipCancelled(true);
-    toast.success("Membership cancelled successfully");
-    setIsCancelModalOpen(false);
-  };
+  // const handleConfirmCancelMembership = () => {
+  //   setIsMembershipCancelled(true);
+  //   toast.success("Membership cancelled successfully");
+  //   setIsCancelModalOpen(false);
+  // };
 
   return (
     <div className="membership-page">
@@ -233,7 +239,7 @@ const UserMembership = () => {
           </div>
         ) : (
           <>
-            {isMembershipCancelled && (
+            {/* {isMembershipCancelled && (
               <div className="row">
                 <div className="col-12">
                   <div className="cancel-status-banner" role="status">
@@ -243,7 +249,7 @@ const UserMembership = () => {
                   </div>
                 </div>
               </div>
-            )}
+            )} */}
 
             {/* 1. Active Plan Hero Card */}
             <section className="plan-hero-card">
@@ -438,7 +444,7 @@ const UserMembership = () => {
             </section>
 
             {/* 4. Footer Cancel Link */}
-            <footer className="row membership-footer">
+            {/* <footer className="row membership-footer">
               <div className="col-12">
                 <span>
                   Don&apos;t need {membershipData.tierShortName} anymore?{" "}
@@ -451,13 +457,13 @@ const UserMembership = () => {
                   Cancel membership
                 </button>
               </div>
-            </footer>
+            </footer> */}
           </>
         )}
       </div>
 
       {/* Cancel Membership Dialog */}
-      {isCancelModalOpen && membershipData && (
+      {/* {isCancelModalOpen && membershipData && (
         <div
           className="cancel-dialog-backdrop"
           role="dialog"
@@ -496,7 +502,7 @@ const UserMembership = () => {
             </div>
           </div>
         </div>
-      )}
+      )} */}
     </div>
   );
 };

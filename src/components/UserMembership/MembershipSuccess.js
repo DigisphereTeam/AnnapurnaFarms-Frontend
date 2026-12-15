@@ -1,38 +1,53 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./MembershipSuccess.css";
 
 const DEFAULT_STATE = {
-  flowType: "immediate", // "immediate" | "scheduled"
+  flowType: "immediate",
   planId: "diamond",
   planShortName: "Diamond",
   planName: "Annapurna Diamond",
-  billingCycle: "yearly", // "monthly" | "yearly"
-  validTill: "1 Dec 2027",
-  amountPaid: 857,
-  paymentId: "PAY_98A4F21C",
-  discountText: "15% discount",
+  billingCycle: "yearly",
+  validTill: null,
+  amountPaid: 0,
+  paymentId: "",
+  orderId: "",
+  discountText: "member benefits",
+};
+
+const formatRupees = (value) => {
+  const num = Number(value);
+  if (Number.isNaN(num) || num <= 0) return "₹0";
+  return `₹${num.toLocaleString("en-IN", {
+    minimumFractionDigits: num % 1 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  })}`;
 };
 
 const MembershipSuccess = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const data = { ...DEFAULT_STATE, ...(location.state || {}) };
+
+  const data = useMemo(
+    () => ({ ...DEFAULT_STATE, ...(location.state || {}) }),
+    [location.state],
+  );
 
   const cycleLabel = data.billingCycle === "yearly" ? "Yearly" : "Monthly";
   const isScheduled = data.flowType === "scheduled";
+  const benefitsText = data.discountText || "member benefits";
 
   const headlineText = isScheduled
     ? `Scheduled switch to ${data.planShortName}!`
     : `You're now a ${data.planShortName} member!`;
 
   const subtitleText = isScheduled
-    ? `Your current benefits stay active until ${data.validTill}. Your ${data.planShortName} · ${cycleLabel} plan starts after that.`
-    : `Your ${data.discountText || "member benefits"} and free delivery are active now. A receipt has been sent to your email and phone.`;
+    ? `Your current benefits stay active until ${data.validTill || "your current cycle ends"}. Your ${data.planShortName} · ${cycleLabel} plan starts after that.`
+    : `Your ${benefitsText} and member perks are active now. Your membership details have been updated.`;
 
   const bannerMessage = isScheduled
-    ? `No payment was charged today. Your ${data.planShortName} plan begins on ${data.validTill}.`
-    : `Your cart already shows the new ${data.discountText || "member"} price.`;
+    ? `No payment was charged today. Your ${data.planShortName} plan begins on ${data.validTill || "your next cycle"}.`
+    : `Your account is updated with ${data.planShortName} · ${cycleLabel} (${benefitsText}).`;
 
   const handleShopNow = () => {
     navigate("/");
@@ -45,76 +60,91 @@ const MembershipSuccess = () => {
   return (
     <div className="success-page">
       <div className="container success-container">
-        <div className="row justify-content-center text-center">
-          <div className="col-12 col-sm-10 col-md-8 col-lg-7">
-            {/* Green Check Icon */}
+        <div className="stepper-bar" aria-label="Plan switch progress">
+          <div className="stepper-item is-complete">
+            <span className="stepper-circle">✓</span>
+            <span className="stepper-label">Choose plan</span>
+          </div>
+          <span className="stepper-divider is-complete" />
+          <div className="stepper-item is-complete">
+            <span className="stepper-circle">✓</span>
+            <span className="stepper-label">Review &amp; pay</span>
+          </div>
+          <span className="stepper-divider is-complete" />
+          <div className="stepper-item is-active">
+            <span className="stepper-circle">3</span>
+            <span className="stepper-label">Done</span>
+          </div>
+        </div>
+
+        <section className="success-card">
+          <div className="success-header text-center">
             <div className="success-icon-circle" aria-hidden="true">
               <span className="success-checkmark">✓</span>
             </div>
 
             <h1 className="success-title">{headlineText}</h1>
             <p className="success-subtitle">{subtitleText}</p>
+          </div>
 
-            {/* Summary Card */}
-            <section className="success-summary-card text-start">
-              <div className="summary-row">
-                <span className="summary-label">Plan</span>
-                <span className="summary-value">
-                  {data.planShortName} · {cycleLabel}
-                </span>
-              </div>
+          <div className="success-summary-box">
+            <div className="summary-row">
+              <span className="summary-label">Plan</span>
+              <span className="summary-value">
+                {data.planShortName} · {cycleLabel}
+              </span>
+            </div>
 
+            {data.validTill && (
               <div className="summary-row">
                 <span className="summary-label">
                   {isScheduled ? "Starts on" : "Valid till"}
                 </span>
                 <span className="summary-value">{data.validTill}</span>
               </div>
+            )}
 
+            <div className="summary-row">
+              <span className="summary-label">Amount paid</span>
+              <span className="summary-value">
+                {formatRupees(data.amountPaid)}
+              </span>
+            </div>
+
+            {!isScheduled && data.paymentId && (
               <div className="summary-row">
-                <span className="summary-label">Amount paid</span>
-                <span className="summary-value">
-                  ₹{Number(data.amountPaid || 0)}
+                <span className="summary-label">Payment ID</span>
+                <span className="summary-value summary-mono">
+                  {data.paymentId}
                 </span>
               </div>
+            )}
+          </div>
 
-              {!isScheduled && (
-                <div className="summary-row">
-                  <span className="summary-label">Payment ID</span>
-                  <span className="summary-value summary-mono">
-                    {data.paymentId || "[PAYMENT ID]"}
-                  </span>
-                </div>
-              )}
-            </section>
+          <div className="success-callout-banner">{bannerMessage}</div>
 
-            {/* Green Callout Banner */}
-            <div className="success-callout-banner">{bannerMessage}</div>
+          <div className="row g-3 success-actions-row">
+            <div className="col-12 col-sm-6">
+              <button
+                type="button"
+                className="btn success-btn-primary w-100"
+                onClick={handleShopNow}
+              >
+                Shop now
+              </button>
+            </div>
 
-            {/* Action Buttons */}
-            <div className="row g-3 justify-content-center success-actions-row">
-              <div className="col-12 col-sm-auto">
-                <button
-                  type="button"
-                  className="btn success-btn-primary w-100"
-                  onClick={handleShopNow}
-                >
-                  Shop now
-                </button>
-              </div>
-
-              <div className="col-12 col-sm-auto">
-                <button
-                  type="button"
-                  className="btn success-btn-secondary w-100"
-                  onClick={handleViewMembership}
-                >
-                  View my membership
-                </button>
-              </div>
+            <div className="col-12 col-sm-6">
+              <button
+                type="button"
+                className="btn success-btn-secondary w-100"
+                onClick={handleViewMembership}
+              >
+                View my membership
+              </button>
             </div>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

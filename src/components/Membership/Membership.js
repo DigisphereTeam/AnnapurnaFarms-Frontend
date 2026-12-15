@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
 import "./Membership.css";
-import { ADMIN_MEMBERSHIP_API, MEMBERSHIP_PAYMENT_API } from "../../api/api";
+import {
+  ADMIN_MEMBERSHIP_API,
+  MEMBERSHIP_PAYMENT_API,
+  User_MEMBERSHIP_API,
+} from "../../api/api";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
@@ -34,6 +38,9 @@ const cleanBenefitText = (text) =>
     .replace(/^[✓✔—-]\s*/, "")
     .trim();
 
+const getAuthToken = () =>
+  localStorage.getItem("token") || localStorage.getItem("accessToken") || "";
+
 const Membership = () => {
   const navigate = useNavigate();
   const [billingCycle, setBillingCycle] = useState("yearly");
@@ -42,6 +49,7 @@ const Membership = () => {
   const [loadingPlans, setLoadingPlans] = useState(true);
   const [plansError, setPlansError] = useState(null);
   const [processingPlanId, setProcessingPlanId] = useState(null);
+  const [currentPlan, setCurrentPlan] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -112,11 +120,80 @@ const Membership = () => {
     };
   }, []);
 
+  useEffect(() => {
+    let isMounted = true;
+    const token = getAuthToken();
+    const userId = localStorage.getItem("userId");
+
+    if (!token || !userId) {
+      setCurrentPlan(null);
+      return;
+    }
+
+    const fetchCurrentPlan = async () => {
+      try {
+        const res = await fetch(User_MEMBERSHIP_API.GET_CURRENT_PLAN(), {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const json = await res.json();
+        const planData = json?.data;
+
+        if (
+          isMounted &&
+          res.ok &&
+          planData &&
+          String(planData.status || "").toUpperCase() === "ACTIVE"
+        ) {
+          setCurrentPlan(planData);
+        } else if (isMounted) {
+          setCurrentPlan(null);
+        }
+      } catch (err) {
+        console.error("Error fetching current membership plan:", err);
+        if (isMounted) {
+          setCurrentPlan(null);
+        }
+      }
+    };
+
+    fetchCurrentPlan();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const isCurrentPlan = (plan) => {
+    if (!currentPlan) return false;
+
+    const matchesPlan =
+      (currentPlan.plan_id !== undefined &&
+        currentPlan.plan_id !== null &&
+        Number(currentPlan.plan_id) === Number(plan.dbId)) ||
+      (currentPlan.plan_name &&
+        deriveTierKey(currentPlan.plan_name) === plan.id);
+
+    if (!matchesPlan) return false;
+
+    const activeCycle = String(
+      currentPlan.subscription_type || "",
+    ).toLowerCase();
+    if (plan.id === "basic" || activeCycle === "free") {
+      return true;
+    }
+
+    return activeCycle === billingCycle.toLowerCase();
+  };
+
   const handlePlanCheckout = async (plan) => {
-    const token =
-      localStorage.getItem("token") ||
-      localStorage.getItem("accessToken") ||
-      "";
+    if (isCurrentPlan(plan)) return;
+
+    const token = getAuthToken();
     const userId = localStorage.getItem("userId");
     const subscriptionType = billingCycle.toUpperCase(); // "MONTHLY" | "YEARLY"
     const selectedPriceNum =
@@ -133,8 +210,47 @@ const Membership = () => {
     }
 
     if (selectedPriceNum === 0) {
-      toast.success(`${plan.name} selected!`);
-      navigate("/user-membership");
+      try {
+        setProcessingPlanId(plan.dbId);
+
+        const res = await fetch(User_MEMBERSHIP_API.ACTIVATE_FREE_PLAN(), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({}),
+        });
+
+        const json = await res.json();
+
+        if (
+          res.ok &&
+          (res.status === 201 ||
+            res.status === 200 ||
+            json.statusCode === 201 ||
+            json.statusCode === 200)
+        ) {
+          toast.success(
+            json.message || "Free membership activated successfully",
+          );
+          navigate("/user-membership");
+          return;
+        }
+
+        if (res.status === 400 || json.statusCode === 400) {
+          toast.error(json.message || "You already have an active membership");
+          navigate("/user-membership");
+          return;
+        }
+
+        throw new Error(json.message || "Unable to activate free membership.");
+      } catch (err) {
+        console.error("Free plan activation error:", err);
+        toast.error(err.message || "Unable to activate free membership.");
+      } finally {
+        setProcessingPlanId(null);
+      }
       return;
     }
 
@@ -220,6 +336,7 @@ const Membership = () => {
       setProcessingPlanId(null);
     }
   };
+
   const plans = useMemo(() => {
     return apiPlans.map((plan) => {
       const priceNum =
@@ -249,69 +366,30 @@ const Membership = () => {
     const goldPlan = plans.find((p) => p.id === "gold");
     const diamondPlan = plans.find((p) => p.id === "diamond");
 
+    const allBenefits = [];
+    [basicPlan, goldPlan, diamondPlan].forEach((plan) => {
+      (plan?.features || []).forEach((benefit) => {
+        if (benefit && !allBenefits.includes(benefit)) {
+          allBenefits.push(benefit);
+        }
+      });
+    });
+
+    const dynamicRows = allBenefits.map((benefit) => ({
+      benefit,
+      basic: basicPlan?.features?.includes(benefit) ? "✓" : "—",
+      gold: goldPlan?.features?.includes(benefit) ? "✓" : "—",
+      diamond: diamondPlan?.features?.includes(benefit) ? "✓" : "—",
+    }));
+
     return [
-      {
-        benefit: "Discount on orders",
-        basic: "5% (first order)",
-        gold: "10%",
-        diamond: "15%",
-      },
-      {
-        benefit: "Free delivery",
-        basic: "—",
-        gold: "Above Rs. 299",
-        diamond: "All orders",
-      },
-      {
-        benefit: "Monthly sample pack (100 gm)",
-        basic: "—",
-        gold: "✓",
-        diamond: "✓",
-      },
-      {
-        benefit: "Curated monthly spice box",
-        basic: "—",
-        gold: "—",
-        diamond: "✓",
-      },
-      {
-        benefit: "Early access to Special Sale",
-        basic: "✓",
-        gold: "✓",
-        diamond: "✓",
-      },
-      {
-        benefit: "First access to new launches",
-        basic: "—",
-        gold: "—",
-        diamond: "✓",
-      },
-      {
-        benefit: "Priority customer support",
-        basic: "—",
-        gold: "✓",
-        diamond: "✓",
-      },
-      {
-        benefit: "Birthday & festival offers",
-        basic: "—",
-        gold: "—",
-        diamond: "✓",
-      },
+      ...dynamicRows,
       {
         benefit:
           billingCycle === "yearly" ? "Price (yearly)" : "Price (monthly)",
         basic: basicPlan ? basicPlan.price : "Free",
-        gold: goldPlan
-          ? goldPlan.price
-          : billingCycle === "yearly"
-            ? "Rs. 499/-"
-            : "Rs. 59/-",
-        diamond: diamondPlan
-          ? diamondPlan.price
-          : billingCycle === "yearly"
-            ? "Rs. 999/-"
-            : "Rs. 119/-",
+        gold: goldPlan ? goldPlan.price : "—",
+        diamond: diamondPlan ? diamondPlan.price : "—",
         isPriceRow: true,
       },
     ];
@@ -348,6 +426,8 @@ const Membership = () => {
   const toggleFaq = (index) => {
     setOpenFaqIndex(openFaqIndex === index ? null : index);
   };
+
+  const isLoggedIn = Boolean(getAuthToken() && localStorage.getItem("userId"));
 
   return (
     <div className="annapurna-membership-page">
@@ -508,52 +588,64 @@ const Membership = () => {
             </div>
           ) : (
             <div className="row g-4 align-items-stretch mt-2">
-              {plans.map((plan) => (
-                <div key={plan.dbId || plan.id} className="col-lg-4 col-md-6">
-                  <div
-                    className={`plan-card h-100 d-flex flex-column ${
-                      plan.badgeText ? "plan-card-popular" : ""
-                    }`}
-                  >
-                    {plan.badgeText && (
-                      <div className="popular-ribbon">{plan.badgeText}</div>
-                    )}
+              {plans.map((plan) => {
+                const isCurrent = isLoggedIn && isCurrentPlan(plan);
+                const buttonLabel = isCurrent
+                  ? "Current Plan"
+                  : plan.buttonText;
 
-                    <div className="plan-header mb-3">
-                      <h4 className="plan-name mb-1">{plan.name}</h4>
-                      <p className="plan-subtitle mb-3">{plan.subtitle}</p>
-                      <div className="plan-price-box">
-                        <span className="mplan-price">{plan.price}</span>
-                        {plan.period && (
-                          <span className="plan-period"> {plan.period}</span>
-                        )}
-                      </div>
-                    </div>
-
-                    <ul className="plan-features list-unstyled mb-4 flex-grow-1">
-                      {plan.features.map((feature, idx) => (
-                        <li key={idx} className="d-flex align-items-start mb-2">
-                          <span className="check-icon me-2">✓</span>
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <button
-                      type="button"
-                      disabled={processingPlanId === plan.dbId}
-                      onClick={() => handlePlanCheckout(plan)}
-                      className={`btn w-100 plan-cta-btn ${
-                        plan.badgeText ? "btn-brand-solid" : "btn-brand-outline"
+                return (
+                  <div key={plan.dbId || plan.id} className="col-lg-4 col-md-6">
+                    <div
+                      className={`plan-card h-100 d-flex flex-column ${
+                        plan.badgeText ? "plan-card-popular" : ""
                       }`}
                     >
-                      {processingPlanId === plan.dbId
-                        ? "Processing..."
-                        : plan.buttonText}
-                    </button>
+                      {plan.badgeText && (
+                        <div className="popular-ribbon">{plan.badgeText}</div>
+                      )}
+
+                      <div className="plan-header mb-3">
+                        <h4 className="plan-name mb-1">{plan.name}</h4>
+                        <p className="plan-subtitle mb-3">{plan.subtitle}</p>
+                        <div className="plan-price-box">
+                          <span className="mplan-price">{plan.price}</span>
+                          {plan.period && (
+                            <span className="plan-period"> {plan.period}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <ul className="plan-features list-unstyled mb-4 flex-grow-1">
+                        {plan.features.map((feature, idx) => (
+                          <li
+                            key={idx}
+                            className="d-flex align-items-start mb-2"
+                          >
+                            <span className="check-icon me-2">✓</span>
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <button
+                        type="button"
+                        disabled={isCurrent || processingPlanId === plan.dbId}
+                        onClick={() => handlePlanCheckout(plan)}
+                        className={`btn w-100 plan-cta-btn ${
+                          plan.badgeText
+                            ? "btn-brand-solid"
+                            : "btn-brand-outline"
+                        }`}
+                      >
+                        {processingPlanId === plan.dbId
+                          ? "Processing..."
+                          : buttonLabel}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

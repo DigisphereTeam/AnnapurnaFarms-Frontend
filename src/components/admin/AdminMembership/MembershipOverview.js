@@ -9,7 +9,7 @@ const MembershipOverview = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [planCycleFilter, setPlanCycleFilter] = useState("MONTHLY"); // 'MONTHLY' | 'YEARLY'
+  const [planCycleFilter, setPlanCycleFilter] = useState("ALL"); // 'MONTHLY' | 'YEARLY'
   const [plansData, setPlansData] = useState([]);
   const [plansLoading, setPlansLoading] = useState(true);
   const [plansError, setPlansError] = useState(null);
@@ -288,6 +288,7 @@ useEffect(() => {
               value={planCycleFilter}
               onChange={(e) => setPlanCycleFilter(e.target.value)}
             >
+              <option value="ALL">All</option>
               <option value="MONTHLY">Monthly</option>
               <option value="YEARLY">Yearly</option>
             </select>

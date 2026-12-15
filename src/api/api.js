@@ -139,7 +139,11 @@ export const ADMIN_MEMBERSHIP_API = {
 //User Membership API
 export const User_MEMBERSHIP_API = {
   GET_MY_MEMBERSHIP: () => `${BASE_URL}/user-memberships/my-membership`,
-}
+  GET_CURRENT_PLAN: () => `${BASE_URL}/user-memberships/current-plan`,
+  ACTIVATE_FREE_PLAN: () => `${BASE_URL}/user-memberships/activate-free-plan`,
+  GET_PLAN_BY_ID: (planId) => `${BASE_URL}/membership-plans/${planId}`,
+};
+
 export const MEMBERSHIP_PAYMENT_API = {
   CREATE_ORDER: `${BASE_URL}/membership-payments/create-order`,
   // VERIFY_PAYMENT: `${BASE_URL}/membership-payments/verify`, 

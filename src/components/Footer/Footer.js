@@ -107,7 +107,7 @@ const Footer = () => {
               <FaPhone /> +918179783793
             </p>
             <p>
-              <FaEnvelope /> support@annapurnafarms.in
+              <FaEnvelope />info@annapurnafarms.shop
             </p>
 
             {/* Social Icons */}

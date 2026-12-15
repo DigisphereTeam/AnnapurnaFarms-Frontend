@@ -688,7 +688,7 @@ const CheckoutProcess = () => {
             ))}
             <div className="d-flex justify-content-between">
               <p className="paymentgateway-box-left-para">Delivery Charges :</p>
-              <p className="paymentgateway-box-left-para">₹50.00</p>
+              <p className="paymentgateway-box-left-para">₹00.00</p>
             </div>
             <hr />
             <div className="paymentgateway-box-left-total">
